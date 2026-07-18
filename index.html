@@ -1,0 +1,2052 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WeHYB Social Media Engine - Marketing Suite</title>
+    <meta name="description" content="An AI-powered marketing co-pilot prototype built for WeHYB — content generation, LinkedIn calendar, SEO topics, competitor intel, and more. Try instantly in Demo Mode, no API key required.">
+
+    <!-- Favicon (WeHYB triangle/circle mark, inline SVG data URI) -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cpolygon points='100,70 145,125 100,180 55,125' fill='%23FC6D26'/%3E%3Ccircle cx='100' cy='45' r='28' fill='%23004B87'/%3E%3C/svg%3E">
+
+    <!-- Open Graph / social link preview -->
+    <meta property="og:title" content="WeHYB Social Media Engine - Marketing Suite">
+    <meta property="og:description" content="AI-powered marketing co-pilot prototype — content generation, LinkedIn calendar, SEO strategy, competitor intel, and more. Try it instantly in Demo Mode.">
+    <meta property="og:type" content="website">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="WeHYB Social Media Engine - Marketing Suite">
+    <meta name="twitter:description" content="AI-powered marketing co-pilot prototype for WeHYB, built as part of a marketing intern assessment.">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for Beautiful, Reliable Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- React & Babel CDNs -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap');
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        .mono-font {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        /* Scrollbar custom styles */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #020D1A;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #004B87;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #FC6D26;
+        }
+    </style>
+</head>
+<body class="bg-[#020D1A] text-slate-100 min-h-screen antialiased selection:bg-[#FC6D26]/30 selection:text-orange-200">
+
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const COMPETITOR_METRICS = [
+            { brand: "Keka HR", followers: "77,999", instagram: "9,610 followers / 398 posts (@kekahr)", model: "Enterprise HRMS SaaS", scale: "959 employees / $57M Series A", pillar: "HR Katalyst city events, client case studies (FundsIndia, Rajasthan Royals)" },
+            { brand: "greytHR", followers: "36,313", instagram: "5,150 followers / 977 posts (@greythrofficial)", model: "SME-focused HRMS SaaS", scale: "201-500 employees / 27k+ customers", pillar: "High-frequency, education-led SME content (tutorials, payroll how-tos)" },
+            { brand: "POSH at Work", followers: "10,593", instagram: "No dedicated brand account", model: "Boutique legal/POSH advisory", scale: "400+ orgs assisted since 2017", pillar: "Real-time legal-news commentary, court rulings, founder thought leadership" },
+            { brand: "WeHYB", followers: "Not indexed (Manual Verify)*", instagram: "@wehybindia Active Reels-led", model: "Founder-led HR, compliance & staffing consulting", scale: "Lean team, Pune-based", pillar: "Founder-led humor, listicle hooks. Now building recurring frameworks!" }
+        ];
+
+        const LAUNCH_CALENDAR = [
+            { day: "Mon, Wk 1", pillar: "Compliance Education", title: "Is a POSH Committee legally mandatory for your 10-person startup? Most founders get this wrong.", format: "Carousel", cta: "Comment 'POSH' for the checklist", topic: "POSH Act 10-Employee limit rules" },
+            { day: "Wed, Wk 1", pillar: "Legal-News-Jacking", title: "React to a recent labour-law ruling/notification - what this compliance update means for your payroll.", format: "Single image + caption", cta: "Follow for weekly compliance breakdowns", topic: "Labour law compliance news-jacking" },
+            { day: "Fri, Wk 1", pillar: "Problem-Solving Carousel", title: "5 HR Mistakes That Cost Startups Real Money (Leveraging corporate compliance strategy)", format: "Carousel", cta: "DM for a free HR audit call", topic: "Top 5 startup HR statutory mistakes" },
+            { day: "Mon, Wk 2", pillar: "Founder POV / Thought Leadership", title: "Policies don't build culture. People do. Why statutory compliance isn't bureaucracy but foundation.", format: "Text post", cta: "Ask a question to drive comments", topic: "B2B Founder culture vs compliance" },
+            { day: "Wed, Wk 2", pillar: "Client Win / Case Study", title: "Anonymized real result: how we helped a 15-person startup avoid a costly POSH penalty of ₹50,000.", format: "Carousel or single image", cta: "Link in bio / booking call CTA", topic: "Case study on startup POSH audit" },
+            { day: "Fri, Wk 2", pillar: "Lead Magnet Push", title: "Announce the free POSH policy checklist / offer letter templates built in Keka HR style guidelines.", format: "Single image + caption", cta: "Comment 'TEMPLATE', I'll DM it", topic: "Free startup onboarding legal template release" }
+        ];
+
+        const SEO_TOPIC_LIST = [
+            { category: "POSH & Compliance", title: "Is a POSH Internal Committee mandatory for startups under 10 employees?", query: "Is a POSH Internal Committee mandatory for startups under 10 employees?" },
+            { category: "POSH & Compliance", title: "What happens if a company doesn't register its POSH Committee in India?", query: "What happens if a company doesn't register its POSH Committee in India?" },
+            { category: "POSH & Compliance", title: "POSH policy template: what must legally be included?", query: "POSH policy template what must legally be included in India" },
+            { category: "Employee Classification", title: "Can a startup classify employees as consultants to save on PF/ESI?", query: "Can a startup classify employees as consultants to save on PF/ESI" },
+            { category: "Employee Classification", title: "Offer letter vs. appointment letter: what's legally required in India?", query: "Offer letter vs appointment letter legal difference India" },
+            { category: "Employee Classification", title: "What's the legal risk of hiring on a verbal agreement in India?", query: "Legal risk of hiring on verbal agreement India" },
+            { category: "Statutory Registrations", title: "PF/ESI registration: at what headcount does it become mandatory?", query: "PF ESI registration mandatory headcount India" },
+            { category: "Statutory Registrations", title: "Shops & Establishment Act registration: do remote-first startups need it?", query: "Shops and Establishment Act remote startups India" },
+            { category: "Statutory Registrations", title: "Gratuity eligibility: does a startup need to worry about it before 5 years?", query: "Gratuity eligibility startup before 5 years India" },
+            { category: "HR Policy & Docs", title: "Do startups legally need an HR policy manual before Series A?", query: "Do startups legally need an HR policy manual before Series A" },
+            { category: "HR Policy & Docs", title: "What documents does a startup need before its first employee joins?", query: "What documents does a startup need before first employee joins India" },
+            { category: "HR Policy & Docs", title: "Probation period rules in India: what can and can't be included?", query: "Probation period rules what can be included India" }
+        ];
+
+        const SAMPLE_BLOGS = [
+            {
+                id: "posh-under-10",
+                title: "Is a POSH Internal Committee Legally Mandatory for Startups Under 10 Employees?",
+                hook: "Most founders assume POSH compliance kicks in only once they 'feel big enough.' The law disagrees—and disagrees expensively.",
+                outline: `### Is a POSH Internal Committee Legally Mandatory for Startups Under 10 Employees?
+
+**Hook:**
+Most founders assume POSH compliance kicks in only once they "feel big enough." The law disagrees—and disagrees expensively.
+
+**The Short Answer:**
+Strictly speaking, the statutory mandate to establish an Internal Committee (IC/ICC) under the POSH Act, 2013 triggers once your employee headcount touches **10 or more**. 
+However, even below this threshold, startups are NOT completely exempt. Under the law, any sexual harassment complaint in an organization with fewer than 10 employees is forwarded to the **Local Committee (LC)** formed by the district officer. If an incident occurs and the startup has failed to publish a clear prevention policy or conduct basic sensitivity sessions, the organization remains extremely exposed to civil and criminal legal liability.
+
+**What "10 Employees" Actually Counts (Common Startup Blind Spot):**
+Headcount is not limited to full-time permanent personnel. The legal definition under the POSH Act counts:
+- Interns, trainees, and apprentices (paid or unpaid)
+- Part-time staff & probationers
+- Independent contractors, freelancers, and consultants
+- Remote-first or virtual staff members
+
+**What Happens If You Skip Compliance:**
+1. **Financial Penalties**: Up to ₹50,000 fine for the first non-compliance offense.
+2. **Operational Jeopardy**: Cancellation, withdrawal, or non-renewal of your business license for repeated offenses.
+3. **Due Diligence Auditing Disasters**: Over 80% of institutional VC funds list active POSH IC filings as a non-negotiable item on pre-seed / Series A legal checklists.
+
+**What Action Looks Like for Startups:**
+- Establish a written Sexual Harassment Prevention Policy immediately.
+- Once you reach the 10th worker, formally constitute the IC with a Senior Woman Presiding Officer and an External Expert.
+- Conduct mandatory annual awareness workshops for all staff.
+
+**CTA:**
+Not sure if your hybrid headcount legally triggers POSH compliance? WeHYB audits your statutory readiness in a complimentary 15-minute diagnostic call—no obligation. Reach out today.`
+            },
+            {
+                id: "offer-vs-appointment",
+                title: "Offer Letter vs. Appointment Letter: What's Legally Required in India?",
+                hook: "Founders often send a Slack message that says 'you're hired' and call it done. Indian courts don't see it that way.",
+                outline: `### Offer Letter vs. Appointment Letter: What's Legally Required in India?
+
+**Hook:**
+Founders often send a Slack message that says "you're hired" and call it done. Indian courts don't see it that way.
+
+**The Crucial Distinction:**
+- **Offer Letter**: A document showing an *intent to hire*. It outlines proposed salary, designation, and joining date. It is an invitation to offer and is generally conditional.
+- **Appointment Letter**: A formal, legally binding *employment agreement*. It is executed on or before the joining date and binds both parties to specific terms, notice periods, IP ownership, and confidentiality rules.
+
+**The Gap Most Startups Miss:**
+Many fast-scaling startups issue an offer letter but forget to follow up with an appointment letter. If a dispute arises over notice-period terms, IP assignment, or immediate termination, the startup lacks a signed bilateral agreement to defend itself in court.
+
+**What Must Legally Be Included in an Appointment Letter:**
+1. **Designation & Detailed Scope of Work** (to prevent scope creep or misclassification claims).
+2. **Salary Breakup Structure** (compliant with state-level Minimum Wages, PF, and ESI rules).
+3. **Intellectual Property (IP) Assignment Clause** (guaranteeing that all code/designs built by the hire belong fully to the startup).
+4. **Notice Period & Termination Terms** (protecting the startup against sudden dropouts).
+5. **Non-Disclosure and Confidentiality Covenants**.
+
+**Real-World Risk Scenario:**
+If a startup terminates a non-performing employee with only an offer letter on file, the worker may challenge the action, claiming indefinite employment or disputing the notice period length. Without a signed appointment letter outlining explicit notice terms, the courts often rule in favor of the employee.
+
+**CTA:**
+Secure your startup's proprietary assets. WeHYB designs ironclad, compliant offer and appointment letter templates customized to your state and headcount. Let us build your legal framework today.`
+            }
+        ];
+
+        const STYLE_PRESETS = [
+            {
+                id: 'wehyb-midnight',
+                name: 'WeHYB Corporate Dark',
+                bg: 'linear-gradient(135deg, #020D1A 0%, #002244 100%)',
+                textColor: '#F8FAFC',
+                accentColor: '#FC6D26', // WeHYB Energetic Orange
+                secondaryColor: '#F8C301', // WeHYB Yellow
+                brandBlue: '#004B87', // WeHYB Blue
+                font: 'sans-serif'
+            },
+            {
+                id: 'wehyb-crisp-light',
+                name: 'WeHYB Clean Light',
+                bg: 'linear-gradient(135deg, #FCFDFE 0%, #F1F5F9 100%)',
+                textColor: '#002244',
+                accentColor: '#004B87',
+                secondaryColor: '#FC6D26',
+                brandBlue: '#004B87',
+                font: 'sans-serif'
+            },
+            {
+                id: 'wehyb-sunshine',
+                name: 'WeHYB Energetic Sun',
+                bg: 'linear-gradient(135deg, #FFFDF9 0%, #FFF3E0 100%)',
+                textColor: '#020D1A',
+                accentColor: '#FC6D26',
+                secondaryColor: '#F8C301',
+                brandBlue: '#004B87',
+                font: 'sans-serif'
+            },
+            {
+                id: 'wehyb-trust-slate',
+                name: 'WeHYB Trust Slate',
+                bg: 'linear-gradient(135deg, #001C33 0%, #004B87 100%)',
+                textColor: '#FFFFFF',
+                accentColor: '#F8C301',
+                secondaryColor: '#FC6D26',
+                brandBlue: '#004B87',
+                font: 'monospace'
+            }
+        ];
+
+        const PREBUILT_VOICES = [
+            { id: "Zephyr", label: "Zephyr (Bright & Professional)" },
+            { id: "Puck", label: "Puck (Upbeat & Energetic)" },
+            { id: "Fenrir", label: "Fenrir (Excitable & Active)" },
+            { id: "Leda", label: "Leda (Youthful & Warm)" },
+            { id: "Kore", label: "Kore (Firm & Authoritative)" },
+            { id: "Charon", label: "Charon (Informative & Smooth)" }
+        ];
+
+        function base64ToArrayBuffer(base64) {
+            const binaryString = window.atob(base64);
+            const len = binaryString.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) {
+                bytes[i] = binaryString.charCodeAt(i);
+            }
+            return bytes.buffer;
+        }
+
+        function pcmToWav(pcm16, sampleRate) {
+            const buffer = new ArrayBuffer(44 + pcm16.length * 2);
+            const view = new DataView(buffer);
+            
+            const writeString = (v, offset, str) => {
+                for (let i = 0; i < str.length; i++) {
+                    v.setUint8(offset + i, str.charCodeAt(i));
+                }
+            };
+
+            writeString(view, 0, 'RIFF');
+            view.setUint32(4, 36 + pcm16.length * 2, true);
+            writeString(view, 8, 'WAVE');
+            writeString(view, 12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true);
+            view.setUint16(22, 1, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, sampleRate * 2, true);
+            view.setUint16(32, 2, true);
+            view.setUint16(34, 16, true);
+            writeString(view, 36, 'data');
+            view.setUint32(40, pcm16.length * 2, true);
+
+            for (let i = 0; i < pcm16.length; i++) {
+                view.setInt16(44 + i * 2, pcm16[i], true);
+            }
+            return new Blob([buffer], { type: 'audio/wav' });
+        }
+
+        function App() {
+            const [apiKey, setApiKey] = useState(() => {
+                try {
+                    return localStorage.getItem("wehyb_gemini_api_key") || "";
+                } catch (e) {
+                    return "";
+                }
+            });
+            const [storageBlocked, setStorageBlocked] = useState(false);
+            const [bannerDismissed, setBannerDismissed] = useState(() => {
+                try {
+                    return sessionStorage.getItem("wehyb_banner_dismissed") === "true";
+                } catch (e) {
+                    return false;
+                }
+            });
+            const dismissBanner = () => {
+                setBannerDismissed(true);
+                try {
+                    sessionStorage.setItem("wehyb_banner_dismissed", "true");
+                } catch (e) {
+                    // sessionStorage blocked — dismissal just won't persist across tabs, non-critical
+                }
+            };
+            const [activeTab, setActiveTab] = useState("generator");
+            const [topic, setTopic] = useState(LAUNCH_CALENDAR[0].title);
+            const [loading, setLoading] = useState(false);
+            const [toast, setToast] = useState({ show: false, message: "", type: "success" });
+            
+            // Carousel slides data state
+            const [slides, setSlides] = useState([
+                { title: "Avoid ₹50k POSH Fines", body: "Many Indian startups ignore mandatory POSH compliance when crossing 10+ team members.", slideNum: 1 },
+                { title: "What is the POSH Act?", body: "An absolute statutory requirement to protect all employees. Ignorance is a heavy legal liability.", slideNum: 2 },
+                { title: "The 10-Employee Trigger", body: "The moment you hire your 10th employee (including interns & contractors), you must establish an ICC committee.", slideNum: 3 },
+                { title: "The 3 Steps to Comply", body: "1. Draft custom POSH policies. \n2. Form Internal Complaints Committee (ICC). \n3. Conduct mandatory annual training.", slideNum: 4 },
+                { title: "Get Your Free Checklist", body: "We compiled a comprehensive POSH launchpad. Drop 'COMPLY' in comments or DM us for direct link!", slideNum: 5 }
+            ]);
+            
+            const [selectedStyle, setSelectedStyle] = useState(STYLE_PRESETS[0]);
+            const [activeSlideIndex, setActiveSlideIndex] = useState(0);
+
+            // Copy templates
+            const [linkedinCaption, setLinkedinCaption] = useState("🔍 AS A STARTUP FOUNDER, AT WHAT POINT DOES POSH COMPLIANCE APPLY TO YOU?\n\nMost Indian founders mistake compliance as a 'big company' task. Under statutory regulations, once your team expands to 10+ members (including independent contractors and interns), setting up an Internal Complaints Committee (ICC) is MANDATORY.\n\nFailing to implement this results in initial fines up to ₹50,000, and repeated offenses can cancel your business license.\n\nDon't let legal vulnerabilities block your venture funding rounds. \n\n👉 DM us 'COMPLY' or comment below to grab our Free POSH Statutory Policy template customized for Indian MSMEs!\n\n#POSHAct #HRCompliance #IndianStartups #VCFunding #CorporateLaw");
+            const [instagramCaption, setInstagramCaption] = useState("❌ Warning to all founders hiring their 10th teammate!\n\nDid you know you are legally bound to establish an ICC (Internal Complaints Committee) the exact moment you hit 10 team members?\n\nAvoid the ₹50,000 fine and brand reputation damages. Save this post for your compliance checklist! 📌\n\n💬 Comment 'COMPLY' below and we'll instantly slide the free template into your DMs.\n\n#WeHYB #POSHAct #IndianStartup #HRCompliance #MSMEIndia #ComplianceTools");
+            const [reelScript, setReelScript] = useState("🚨 HOOK (0-3s): Stop scrolling if you are an Indian founder with more than 9 employees!\n\n🎬 VISUAL: Person sweating over stack of paperwork, then transition to happy confident workspace with official WeHYB colors.\n\n💬 VOICEOVER: The moment your team hits 10 members, POSH statutory regulations make it mandatory to have a registered POSH policy. Skip this, and you face ₹50k in active fines, and risk cancellation of your business license. Don't let compliance errors break your pre-seed or Series A audits!\n\n🔥 Call To Action (55-60s): Follow WeHYB for daily startup hacks. DM 'COMPLY' for our free starter checklist!");
+
+            // Voiceover (TTS) states
+            const [ttsVoice, setTtsVoice] = useState("Zephyr");
+            const [ttsLoading, setTtsLoading] = useState(false);
+            const [audioUrl, setAudioUrl] = useState(null);
+
+            // Creative Visual states (Upgraded Multi-turn Studio)
+            const [adPrompt, setAdPrompt] = useState("A professional corporate visual outlining POSH Act compliance, minimal tech workspace theme, deep blue and orange palette matching WeHYB logo brand colors");
+            const [generatedImage, setGeneratedImage] = useState("");
+            const [imageHistory, setImageHistory] = useState([]); 
+            const [imageLoading, setImageLoading] = useState(false);
+            const [imageEditPrompt, setImageEditPrompt] = useState("");
+
+            // SEO blog writer states
+            const [blogTopic, setBlogTopic] = useState(SEO_TOPIC_LIST[0].title);
+            const [blogOutput, setBlogOutput] = useState("");
+            const [blogLoading, setBlogLoading] = useState(false);
+            const [blogSources, setBlogSources] = useState([]);
+
+            // Brand Audit states
+            const [uploadedImage, setUploadedImage] = useState(null);
+            const [auditResult, setAuditResult] = useState("");
+            const [auditLoading, setAuditLoading] = useState(false);
+
+            // B2B Compliance Consultant Chatbot (Interactive Multi-Turn)
+            const [consultantHistory, setConsultantHistory] = useState([
+                { role: "model", text: "Welcome to the WeHYB B2B Compliance Advisory Room. I am your statutory advisor. Let me help you navigate POSH Act regulations, worker classification liabilities, pre-funding HR audits, or compliant offer templates. Ask me any question!" }
+            ]);
+            const [consultantInput, setConsultantInput] = useState("");
+            const [consultantLoading, setConsultantLoading] = useState(false);
+            const [speechLoading, setSpeechLoading] = useState(null); 
+
+            // Save key automatically to local storage
+            useEffect(() => {
+                try {
+                    localStorage.setItem("wehyb_gemini_api_key", apiKey);
+                    if (storageBlocked) setStorageBlocked(false);
+                } catch (e) {
+                    // Storage blocked (private browsing, strict privacy settings, cookies fully disabled, etc.)
+                    setStorageBlocked(true);
+                }
+            }, [apiKey]);
+
+            const triggerToast = (message, type = "success") => {
+                setToast({ show: true, message, type });
+                setTimeout(() => setToast({ show: false, message: "", type: "success" }), 4000);
+            };
+
+            const fetchWithRetry = async (url, options, maxRetries = 3) => {
+                let delay = 1000;
+                for (let i = 0; i < maxRetries; i++) {
+                    try {
+                        const res = await fetch(url, options);
+                        if (res.ok) return res;
+                        if (res.status === 429) {
+                            await new Promise(resolve => setTimeout(resolve, delay));
+                            delay *= 2;
+                            continue;
+                        }
+                        throw new Error(`Request failed with status ${res.status}`);
+                    } catch (err) {
+                        if (i === maxRetries - 1) throw err;
+                        await new Promise(resolve => setTimeout(resolve, delay));
+                        delay *= 2;
+                    }
+                }
+            };
+
+            const generateSocialBundle = async () => {
+                setLoading(true);
+                const keyToUse = apiKey.trim();
+                
+                if (!keyToUse) {
+                    setTimeout(() => {
+                        const isPOSH = topic.toLowerCase().includes("posh");
+                        const simulatedSlides = isPOSH ? [
+                            { title: "Avoid ₹50k POSH Fines", body: "Many Indian startups ignore mandatory POSH compliance when crossing 10+ team members.", slideNum: 1 },
+                            { title: "The 10-Employee Rule", body: "Once you hit 10 team members (including interns & contractors), you must establish an ICC committee.", slideNum: 2 },
+                            { title: "What is the ICC?", body: "The Internal Complaints Committee requires a senior female presiding officer and external legal expert.", slideNum: 3 },
+                            { title: "Immediate Actions", body: "1. Draft custom guidelines. \n2. Form ICC. \n3. Execute annual team sensitivity training.", slideNum: 4 },
+                            { title: "Get Your Free Checklist", body: "We compiled a comprehensive POSH policy launchpad. Type 'COMPLY' below for instant access!", slideNum: 5 }
+                        ] : [
+                            { title: "Startup Statutory Traps", body: "Many founders focus exclusively on product growth, leaving critical regulatory gaps open.", slideNum: 1 },
+                            { title: "Core Liability Risks", body: "Misclassifying employees, missing local registrations, and lack of standard HR policies lead to severe penalties.", slideNum: 2 },
+                            { title: "PASSED pre-seed Audits", body: "Venture firms run tight legal checks. Standardize contracts early to build trust.", slideNum: 3 },
+                            { title: "Action Plan Checklist", body: "1. Deploy standard templates. \n2. Review statutory payroll. \n3. Stay compliant year-round.", slideNum: 4 },
+                            { title: "Claim Free Framework", body: "Unlock our pre-seed operational template. Comment 'START' or DM us for immediate access!", slideNum: 5 }
+                        ];
+
+                        setSlides(simulatedSlides);
+                        setLinkedinCaption(`🔍 HOW TO SECURE YOUR STARTUP AGAINST HR LIABILITY\n\nScale-ups often overlook foundational regulatory frameworks until it blocks funding audits. Whether it's POSH, worker classification, or local tax structures, starting compliant is 10x cheaper than fixing an audit failure.\n\n👉 DM us 'COMPLY' to unlock our master toolkit curated for Indian MSMEs!\n\n#HRCompliance #IndianStartups #VCFunding #CorporateCompliance`);
+                        setInstagramCaption(`❌ Stop scrolling if you're scaling a startup team!\n\nBuilding an empire means securing your foundation. Watch out for mandatory POSH committee triggers and tax filings.\n\n💬 Comment 'COMPLY' and we'll slide our operational templates directly into your DMs!\n\n#WeHYB #IndianStartups #ComplianceSupport`);
+                        setReelScript(`🚨 HOOK: Stop scrolling if you are an Indian founder with more than 9 employees!\n\n🎬 VISUAL: Person looking stressed over paperwork, shifting to a confident clear workspace layout.\n\n💬 VOICEOVER: The exact moment you hit 10 team members, POSH regulations require you to have an ICC committee. Miss this, and you risk a ₹50,000 fine and your operating license. Build compliance early!\n\n🔥 Call To Action: Comment 'COMPLY' for our free startup starter checklist!`);
+                        
+                        setActiveSlideIndex(0);
+                        setLoading(false);
+                        triggerToast("Demo Mode: Loaded brand assets matching WeHYB's color guidelines!", "success");
+                    }, 1200);
+                    return;
+                }
+                
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${keyToUse}`;
+
+                const promptText = `
+                You are a world-class digital marketer & B2B SaaS copywriting expert with 10 years of experience.
+                Your task is to generate a comprehensive social media content bundle for a B2B HR & statutory compliance brand called 'WeHYB'.
+                Target audience: Startup founders, CEOs, HR Managers, and MSMEs.
+                
+                Topic requested: "${topic}"
+
+                Generate a JSON response matching this EXACT schema:
+                {
+                  "carouselSlides": [
+                    { "title": "Catchy Hook Title (Max 35 chars)", "body": "Explanatory, punchy body text. Use bullet formatting if helpful. (Max 120 chars)", "slideNum": 1 },
+                    { "title": "Subtopic/Problem Slide", "body": "Clarify the core pain point or statutory trap. (Max 120 chars)", "slideNum": 2 },
+                    { "title": "Actionable Insight", "body": "Clear explanation of compliance or tactical fix. (Max 120 chars)", "slideNum": 3 },
+                    { "title": "Step-by-step Rule", "body": "Action steps, structured and actionable. (Max 120 chars)", "slideNum": 4 },
+                    { "title": "Strong Call to Action", "body": "Clear CTA. e.g. 'Comment/DM for free checklist' or 'Save this post'. (Max 120 chars)", "slideNum": 5 }
+                  ],
+                  "linkedinCaption": "Deep, highly professional B2B post. Emphasize business risks, funding constraints, legal trust, statistics, structured formatting with clean linebreaks, ending with relevant tags and strong action call.",
+                  "instagramCaption": "Engaging, conversational tone. Uses high visual hooks, bullet-point takeaways, interactive prompt, and grouped compliance hashtags.",
+                  "reelScript": "Format containing: HOOK (0-5s), VISUAL details, detailed VOICEOVER text, and clear CALL TO ACTION."
+                }
+
+                Strict Rules:
+                1. Output ONLY valid JSON.
+                2. Do NOT use markdown code blocks or wrapper text, just the raw JSON.
+                `;
+
+                try {
+                    const response = await fetchWithRetry(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{ parts: [{ text: promptText }] }],
+                            generationConfig: {
+                                responseMimeType: "application/json"
+                            }
+                        })
+                    });
+
+                    const result = await response.json();
+                    const jsonText = result.candidates?.[0]?.content?.parts?.[0]?.text;
+
+                    if (jsonText) {
+                        const parsed = JSON.parse(jsonText);
+                        if (parsed.carouselSlides) setSlides(parsed.carouselSlides);
+                        if (parsed.linkedinCaption) setLinkedinCaption(parsed.linkedinCaption);
+                        if (parsed.instagramCaption) setInstagramCaption(parsed.instagramCaption);
+                        if (parsed.reelScript) setReelScript(parsed.reelScript);
+                        
+                        setActiveSlideIndex(0);
+                        triggerToast("Social media assets generated successfully!");
+                    } else {
+                        throw new Error("No text output received.");
+                    }
+                } catch (error) {
+                    console.error("Gemini Generation Error:", error);
+                    triggerToast("Generation failed. Please verify your Gemini API key.", "error");
+                } finally {
+                    setLoading(false);
+                }
+            };
+
+            const generateTTSAudio = async (overrideText = null) => {
+                const keyToUse = apiKey.trim();
+                const textToSpeak = overrideText || reelScript;
+
+                if (!keyToUse) {
+                    setTtsLoading(true);
+                    setTimeout(() => {
+                        try {
+                            const cleanedText = textToSpeak.replace(/HOOK\s*\(.*?\):/gi, '')
+                                                        .replace(/VISUAL\s*:.*/gi, '')
+                                                        .replace(/🎬\s*VISUAL\s*:.*/gi, '')
+                                                        .replace(/💬\s*VOICEOVER\s*:/gi, '')
+                                                        .replace(/🔥\s*Call To Action\s*\(.*?\):/gi, '')
+                                                        .replace(/🚨\s*HOOK\s*\(.*?\):/gi, '')
+                                                        .trim();
+                            
+                            const utterance = new SpeechSynthesisUtterance(cleanedText);
+                            window.speechSynthesis.speak(utterance);
+                            triggerToast("Demo Mode: Executing voice readout with System Synthesis!", "success");
+                        } catch (e) {
+                            triggerToast("System SpeechSynthesis is not supported on this browser.", "error");
+                        }
+                        setTtsLoading(false);
+                    }, 1000);
+                    return;
+                }
+
+                setTtsLoading(true);
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${keyToUse}`;
+                
+                let cleanedText = textToSpeak.replace(/HOOK\s*\(.*?\):/gi, '')
+                                            .replace(/VISUAL\s*:.*/gi, '')
+                                            .replace(/🎬\s*VISUAL\s*:.*/gi, '')
+                                            .replace(/💬\s*VOICEOVER\s*:/gi, '')
+                                            .replace(/🔥\s*Call To Action\s*\(.*?\):/gi, '')
+                                            .replace(/🚨\s*HOOK\s*\(.*?\):/gi, '')
+                                            .trim();
+
+                const payload = {
+                    contents: [{
+                        parts: [{ text: `Say confidently with professional B2B marketing pacing: ${cleanedText}` }]
+                    }],
+                    generationConfig: {
+                        responseModalities: ["AUDIO"],
+                        speechConfig: {
+                            voiceConfig: {
+                                prebuiltVoiceConfig: { voiceName: ttsVoice }
+                            }
+                        }
+                    }
+                };
+
+                try {
+                    const response = await fetchWithRetry(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    const result = await response.json();
+                    const part = result?.candidates?.[0]?.content?.parts?.[0];
+                    const audioData = part?.inlineData?.data;
+                    const mimeType = part?.inlineData?.mimeType;
+
+                    if (audioData && mimeType && mimeType.startsWith("audio/")) {
+                        const sampleRate = parseInt(mimeType.match(/rate=(\d+)/)?.[1] || "24000", 10);
+                        const pcmData = base64ToArrayBuffer(audioData);
+                        const pcm16 = new Int16Array(pcmData);
+                        const wavBlob = pcmToWav(pcm16, sampleRate);
+                        const url = URL.createObjectURL(wavBlob);
+                        setAudioUrl(url);
+                        triggerToast("AI voiceover compiled successfully!");
+                    } else {
+                        throw new Error("No readable audio block returned.");
+                    }
+                } catch (err) {
+                    console.error("TTS Error:", err);
+                    triggerToast("TTS conversion failed. Verify key or speech model limits.", "error");
+                } finally {
+                    setTtsLoading(false);
+                }
+            };
+
+            const speakConsultantResponse = async (text, index) => {
+                const keyToUse = apiKey.trim();
+                setSpeechLoading(index);
+
+                if (!keyToUse) {
+                    try {
+                        const utterance = new SpeechSynthesisUtterance(text);
+                        window.speechSynthesis.speak(utterance);
+                        triggerToast("Playing text synthesized locally!", "success");
+                    } catch (e) {
+                        triggerToast("Local synthesis unsupported.", "error");
+                    }
+                    setSpeechLoading(null);
+                    return;
+                }
+
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${keyToUse}`;
+                const payload = {
+                    contents: [{ parts: [{ text: `Say informatively with structured pacing: ${text}` }] }],
+                    generationConfig: {
+                        responseModalities: ["AUDIO"],
+                        speechConfig: {
+                            voiceConfig: {
+                                prebuiltVoiceConfig: { voiceName: "Zephyr" }
+                            }
+                        }
+                    }
+                };
+
+                try {
+                    const response = await fetchWithRetry(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    const result = await response.json();
+                    const data = result?.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+                    const mime = result?.candidates?.[0]?.content?.parts?.[0]?.inlineData?.mimeType;
+
+                    if (data && mime) {
+                        const sampleRate = parseInt(mime.match(/rate=(\d+)/)?.[1] || "24000", 10);
+                        const pcm = base64ToArrayBuffer(data);
+                        const wav = pcmToWav(new Int16Array(pcm), sampleRate);
+                        const audio = new Audio(URL.createObjectURL(wav));
+                        audio.play();
+                        triggerToast("Playing AI synthesized answer...");
+                    }
+                } catch (err) {
+                    console.error("Chatbot speak error", err);
+                } finally {
+                    setSpeechLoading(null);
+                }
+            };
+
+            const generateStockImage = async (isIteration = false) => {
+                const keyToUse = apiKey.trim();
+
+                if (!keyToUse) {
+                    setImageLoading(true);
+                    setTimeout(() => {
+                        const mockImages = [
+                            "https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=600&q=80",
+                            "https://images.unsplash.com/photo-1557804506-669a67965ba0?auto=format&fit=crop&w=600&q=80",
+                            "https://images.unsplash.com/photo-1521791136368-1a46827d0adb?auto=format&fit=crop&w=600&q=80"
+                        ];
+                        const randomImg = mockImages[Math.floor(Math.random() * mockImages.length)];
+                        setGeneratedImage(randomImg);
+                        setImageLoading(false);
+                        triggerToast("Demo Mode: Loaded curated campaign stock illustration!", "success");
+                    }, 800);
+                    return;
+                }
+
+                setImageLoading(true);
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image-preview:generateContent?key=${keyToUse}`;
+
+                let payloadContents = [];
+
+                if (isIteration && imageHistory.length > 0) {
+                    payloadContents = [
+                        ...imageHistory,
+                        {
+                            role: 'user',
+                            parts: [{ text: imageEditPrompt }]
+                        }
+                    ];
+                } else {
+                    payloadContents = [{
+                        role: 'user',
+                        parts: [{ text: adPrompt }]
+                    }];
+                }
+
+                const payload = {
+                    contents: payloadContents,
+                    generationConfig: {
+                        responseModalities: ['IMAGE'],
+                        imageConfig: { aspectRatio: "1:1" }
+                    }
+                };
+
+                try {
+                    const response = await fetchWithRetry(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    const result = await response.json();
+                    const candidate = result?.candidates?.[0];
+                    const part = candidate?.content?.parts?.find(p => p.inlineData);
+
+                    if (part?.inlineData?.data) {
+                        const newImageBase64 = `data:${part.inlineData.mimeType};base64,${part.inlineData.data}`;
+                        setGeneratedImage(newImageBase64);
+                        
+                        setImageHistory([
+                            ...payloadContents,
+                            candidate?.content
+                        ]);
+                        
+                        setImageEditPrompt("");
+                        triggerToast(isIteration ? "Iterative revision applied!" : "AI Stock Creative generated!");
+                    } else {
+                        throw new Error("Empty image prediction received.");
+                    }
+                } catch (err) {
+                    console.error("Creative Painter error:", err);
+                    triggerToast("Visual generator failed. Using fallback simulation.", "error");
+                    setGeneratedImage("https://images.unsplash.com/photo-1557804506-669a67965ba0?auto=format&fit=crop&w=600&q=80");
+                } finally {
+                    setImageLoading(false);
+                }
+            };
+
+            const generateGroundedBlog = async () => {
+                const keyToUse = apiKey.trim();
+
+                if (!keyToUse) {
+                    setBlogLoading(true);
+                    setTimeout(() => {
+                        const matchedBlog = SAMPLE_BLOGS.find(b => blogTopic.toLowerCase().includes(b.title.toLowerCase()) || b.title.toLowerCase().includes(blogTopic.toLowerCase()));
+                        if (matchedBlog) {
+                            setBlogOutput(matchedBlog.outline);
+                        } else {
+                            setBlogOutput(`# Expert Compliance Guide: ${blogTopic}\n\n## Introduction\nStaying ahead of statutory compliance is not just about avoiding fines—it's a critical factor for securing trust with investors, clients, and partners under Indian corporate guidelines.\n\n## Core Compliance Framework\n1. **Establishment of ICC (Internal Complaints Committee)**: Mandatory immediately upon hiring your 10th employee.\n2. **Statutory Registrations**: Ensure professional tax, PF, and ESIC registrations are configured correctly.\n3. **Independent Contractors vs Employees**: Audit your onboarding agreements to avoid worker misclassification audits.\n\n## Growth Action Plan\n* Conduct quarterly HR reviews.\n* Deploy interactive policy checklists.\n* Ensure annual sexual harassment prevention training is certified.`);
+                        }
+                        setBlogSources([
+                            { title: "Ministry of Women & Child Development (Govt of India)", uri: "https://wcd.nic.in" },
+                            { title: "WeHYB Statutory Reference Directory", uri: "https://www.wehyb.com" }
+                        ]);
+                        setBlogLoading(false);
+                        triggerToast("Demo Mode: Loaded grounded SEO outline!", "success");
+                    }, 1000);
+                    return;
+                }
+
+                setBlogLoading(true);
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${keyToUse}`;
+
+                const systemPrompt = "You are a senior HR Legal Auditor & SEO Expert at WeHYB. Draft an informative, deep, keyword-rich SEO blog post based on recent statutory laws, citing correct figures and penalty guidelines. Ground all facts strictly with Google Search.";
+                const userQuery = `Write a deep SEO Blog Post on: "${blogTopic}". Structure it beautifully with Markdown, highlighting the issue, clear actionable checklists, statutory penalty figures, and compliance schedules in India.`;
+
+                const payload = {
+                    contents: [{ parts: [{ text: userQuery }] }],
+                    tools: [{ "google_search": {} }],
+                    systemInstruction: {
+                        parts: [{ text: systemPrompt }]
+                    }
+                };
+
+                try {
+                    const response = await fetchWithRetry(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    const result = await response.json();
+                    const candidate = result.candidates?.[0];
+                    const text = candidate?.content?.parts?.[0]?.text;
+
+                    if (text) {
+                        setBlogOutput(text);
+                        
+                        let sourcesList = [];
+                        const metadata = candidate?.groundingMetadata;
+                        if (metadata && metadata.groundingAttributions) {
+                            sourcesList = metadata.groundingAttributions
+                                .map(attr => ({
+                                    uri: attr.web?.uri,
+                                    title: attr.web?.title
+                                }))
+                                .filter(s => s.uri && s.title);
+                        }
+                        setBlogSources(sourcesList);
+                        triggerToast("Grounded SEO Blog Post compiled successfully!");
+                    } else {
+                        throw new Error("No textual response returned.");
+                    }
+                } catch (err) {
+                    console.error("Blog generation failed:", err);
+                    triggerToast("SEO Copilot failed. Please verify API configurations.", "error");
+                } finally {
+                    setBlogLoading(false);
+                }
+            };
+
+            const auditBrandVisual = async () => {
+                if (!uploadedImage) {
+                    triggerToast("Please upload an image/screenshot first.", "error");
+                    return;
+                }
+                const keyToUse = apiKey.trim();
+
+                if (!keyToUse) {
+                    setAuditLoading(true);
+                    setTimeout(() => {
+                        const mockFeedback = `### WeHYB Automated Brand Audit Report\n\n1. **Color & Contrast Harmony**:\n   * Excellent adherence to WeHYB brand palette specs. The primary corporate deep blue (#004B87) establishes visual trust immediately.\n\n2. **Visual Hierarchy**:\n   * Good balance. The action headers successfully draw focus with energetic orange highlights (#FC6D26).\n\n3. **Breathing Margins**:\n   * Suggest leaving 15% more negative space around visual blocks so layouts do not appear cluttered with text boxes. Matches lessons from Keka HR.`;
+                        setAuditResult(mockFeedback);
+                        setAuditLoading(false);
+                        triggerToast("Demo Mode: Visual layout critique rendered!", "success");
+                    }, 1000);
+                    return;
+                }
+
+                setAuditLoading(true);
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${keyToUse}`;
+                const base64Data = uploadedImage.split(',')[1];
+                const promptText = "Analyze this social media asset. Evaluate typography, brand color compliance (using Navy #004B87, Orange #FC6D26, Yellow #F8C301), visual alignment, and layout density. Suggest 3 concrete improvements to increase engagement with startup founders.";
+
+                const payload = {
+                    contents: [
+                        {
+                            role: "user",
+                            parts: [
+                                { text: promptText },
+                                {
+                                    inlineData: {
+                                        mimeType: "image/png",
+                                        data: base64Data
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                };
+
+                try {
+                    const response = await fetchWithRetry(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    const result = await response.json();
+                    const feedback = result.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (feedback) {
+                        setAuditResult(feedback);
+                        triggerToast("Brand Audit Complete!");
+                    } else {
+                        throw new Error("Could not parse audit visual details.");
+                    }
+                } catch (err) {
+                    console.error("Visual Audit Error:", err);
+                    triggerToast("Critique engine failed. Make sure to use png/jpeg.", "error");
+                } finally {
+                    setAuditLoading(false);
+                }
+            };
+
+            const sendMessageToConsultant = async () => {
+                if (!consultantInput.trim()) return;
+                const userMessage = { role: "user", text: consultantInput };
+                setConsultantHistory(prev => [...prev, userMessage]);
+                setConsultantInput("");
+                setConsultantLoading(true);
+
+                const keyToUse = apiKey.trim();
+
+                if (!keyToUse) {
+                    setTimeout(() => {
+                        const botMessage = { role: "model", text: "Compliance rules require all companies with 10 or more employees (including interns and consultants) to set up an Internal Complaints Committee under the POSH Act, 2013. Missing compliance can result in active fines up to ₹50,000 and possible cancellation of operating licenses." };
+                        setConsultantHistory(prev => [...prev, botMessage]);
+                        setConsultantLoading(false);
+                    }, 1000);
+                    return;
+                }
+
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${keyToUse}`;
+                
+                const messagesPayload = consultantHistory.map(h => ({
+                    role: h.role,
+                    parts: [{ text: h.text }]
+                }));
+                messagesPayload.push({
+                    role: "user",
+                    parts: [{ text: userMessage.text }]
+                });
+
+                const systemPrompt = "You are a senior, highly authoritative B2B HR Compliance Auditor representing WeHYB. Answer questions specifically, highlighting exact legal liabilities, penalty figures, and compliance schedules in India. Be concise, direct, and helpful to business owners.";
+
+                const payload = {
+                    contents: messagesPayload,
+                    systemInstruction: {
+                        parts: [{ text: systemPrompt }]
+                    }
+                };
+
+                try {
+                    const response = await fetchWithRetry(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    const result = await response.json();
+                    const reply = result.candidates?.[0]?.content?.parts?.[0]?.text;
+
+                    if (reply) {
+                        setConsultantHistory(prev => [...prev, { role: "model", text: reply }]);
+                    } else {
+                        throw new Error("Could not parse response.");
+                    }
+                } catch (err) {
+                    console.error("Advisor failed:", err);
+                    triggerToast("Advisor is temporarily busy. Try again soon.", "error");
+                } finally {
+                    setConsultantLoading(false);
+                }
+            };
+
+            const handleImageUpload = (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onloadend = () => {
+                        setUploadedImage(reader.result);
+                    };
+                    reader.readAsDataURL(file);
+                }
+            };
+
+            const exportSlideAsPNG = (index) => {
+                const slide = slides[index];
+                if (!slide) return;
+                
+                const canvas = document.createElement('canvas');
+                canvas.width = 1080;
+                canvas.height = 1080;
+                const ctx = canvas.getContext('2d');
+
+                // Draw Background Gradient
+                const gradient = ctx.createLinearGradient(0, 0, 1080, 1080);
+                if (selectedStyle.id === 'wehyb-midnight') {
+                    gradient.addColorStop(0, '#020D1A');
+                    gradient.addColorStop(1, '#002244');
+                } else if (selectedStyle.id === 'wehyb-crisp-light') {
+                    gradient.addColorStop(0, '#FCFDFE');
+                    gradient.addColorStop(1, '#F1F5F9');
+                } else if (selectedStyle.id === 'wehyb-sunshine') {
+                    gradient.addColorStop(0, '#FFFDF9');
+                    gradient.addColorStop(1, '#FFF3E0');
+                } else {
+                    gradient.addColorStop(0, '#001C33');
+                    gradient.addColorStop(1, '#004B87');
+                }
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0, 0, 1080, 1080);
+
+                // Grid overlay lines
+                ctx.strokeStyle = `${selectedStyle.accentColor}15`;
+                ctx.lineWidth = 1;
+                for (let i = 0; i < 1080; i += 60) {
+                    ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 1080); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(1080, i); ctx.stroke();
+                }
+
+                // Draw WeHYB interlocking 3-people logo
+                ctx.fillStyle = "#F8C301"; // Yellow
+                ctx.beginPath();
+                ctx.moveTo(80 + 30, 80 + 45); ctx.lineTo(80 + 60, 80 + 75); ctx.lineTo(80 + 30, 80 + 105); ctx.lineTo(80 + 0, 80 + 75);
+                ctx.fill();
+                ctx.fillStyle = "#004B87";
+                ctx.beginPath(); ctx.arc(80 + 30, 80 + 24, 14, 0, Math.PI * 2); ctx.fill();
+
+                ctx.fillStyle = "#FC6D26"; // Orange
+                ctx.beginPath();
+                ctx.moveTo(80 + 80, 80 + 45); ctx.lineTo(80 + 110, 80 + 75); ctx.lineTo(80 + 80, 80 + 105); ctx.lineTo(80 + 50, 80 + 75);
+                ctx.fill();
+                ctx.fillStyle = "#F8C301";
+                ctx.beginPath(); ctx.arc(80 + 80, 80 + 24, 14, 0, Math.PI * 2); ctx.fill();
+
+                ctx.fillStyle = "#004B87"; // Blue
+                ctx.beginPath();
+                ctx.moveTo(80 + 130, 80 + 45); ctx.lineTo(80 + 160, 80 + 75); ctx.lineTo(80 + 130, 80 + 105); ctx.lineTo(80 + 100, 80 + 75);
+                ctx.fill();
+                ctx.fillStyle = "#FC6D26";
+                ctx.beginPath(); ctx.arc(80 + 130, 80 + 24, 14, 0, Math.PI * 2); ctx.fill();
+
+                // Brand text
+                ctx.fillStyle = selectedStyle.textColor;
+                ctx.font = `bold 36px sans-serif`;
+                ctx.fillText("WEHYB", 260, 144);
+                
+                ctx.fillStyle = selectedStyle.accentColor;
+                ctx.font = `30px sans-serif`;
+                ctx.fillText("• HR & Compliance", 410, 144);
+
+                ctx.fillStyle = selectedStyle.secondaryColor;
+                ctx.font = `bold 42px sans-serif`;
+                ctx.fillText(`0${slide.slideNum || index + 1} / 05`, 900, 144);
+
+                ctx.fillStyle = selectedStyle.textColor;
+                ctx.font = `bold 64px sans-serif`;
+                const wordsTitle = slide.title.split(' ');
+                let line = '';
+                let y = 350;
+                const maxWidth = 920;
+                const lineHeightTitle = 80;
+
+                for (let n = 0; n < wordsTitle.length; n++) {
+                    let testLine = line + wordsTitle[n] + ' ';
+                    let metrics = ctx.measureText(testLine);
+                    if (metrics.width > maxWidth && n > 0) {
+                        ctx.fillText(line, 80, y);
+                        line = wordsTitle[n] + ' ';
+                        y += lineHeightTitle;
+                    } else {
+                        line = testLine;
+                    }
+                }
+                ctx.fillText(line, 80, y);
+
+                y += 50;
+                ctx.fillStyle = selectedStyle.accentColor;
+                ctx.fillRect(80, y, 180, 10);
+                y += 90;
+
+                ctx.fillStyle = `${selectedStyle.textColor}CC`;
+                ctx.font = `40px sans-serif`;
+                const wordsBody = slide.body.split(' ');
+                line = '';
+                const lineHeightBody = 56;
+
+                for (let n = 0; n < wordsBody.length; n++) {
+                    let testLine = line + wordsBody[n] + ' ';
+                    let metrics = ctx.measureText(testLine);
+                    if (metrics.width > maxWidth && n > 0) {
+                        ctx.fillText(line, 80, y);
+                        line = wordsBody[n] + ' ';
+                        y += lineHeightBody;
+                    } else {
+                        line = testLine;
+                    }
+                }
+                ctx.fillText(line, 80, y);
+
+                ctx.fillStyle = `${selectedStyle.textColor}77`;
+                ctx.font = `bold 28px sans-serif`;
+                ctx.fillText("SWIPE TO LEARN NEXT STEP", 80, 980);
+                
+                const link = document.createElement('a');
+                link.download = `WeHYB_Slide_${slide.slideNum}.png`;
+                link.href = canvas.toDataURL();
+                link.click();
+                triggerToast(`Saved brand slide ${slide.slideNum} successfully!`);
+            };
+
+            const handleSlideChange = (field, value) => {
+                const updated = [...slides];
+                updated[activeSlideIndex][field] = value;
+                setSlides(updated);
+            };
+
+            const copyToClipboard = (text) => {
+                const el = document.createElement('textarea');
+                el.value = text;
+                document.body.appendChild(el);
+                el.select();
+                document.execCommand('copy');
+                document.body.removeChild(el);
+                triggerToast("Copied content successfully!");
+            };
+
+            return (
+                <div className="flex flex-col min-h-screen bg-[#020D1A] text-slate-100">
+                    {/* Toast Alert banner */}
+                    {toast.show && (
+                        <div className="fixed top-5 right-5 z-50 flex items-center gap-3 px-5 py-4 rounded-xl border border-orange-500/30 bg-[#001C33] shadow-2xl transition-all duration-300 animate-bounce">
+                            <i className="fa-solid fa-bell text-[#FC6D26] animate-pulse"></i>
+                            <span className="text-sm font-semibold">{toast.message}</span>
+                        </div>
+                    )}
+
+                    {/* Navigation bar with WeHYB Brand Mark */}
+                    <header className="border-b border-slate-900 bg-[#020D1A]/80 backdrop-blur-md sticky top-0 z-40 px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+                        <div className="flex items-center gap-4">
+                            {/* SVG Representation of WeHYB interlocking logo */}
+                            <svg width="220" height="52" viewBox="0 0 450 110" xmlns="http://www.w3.org/2000/svg">
+                                <polygon points="50,45 80,75 50,105 20,75" fill="#F8C301" />
+                                <circle cx="50" cy="24" r="14" fill="#004B87" />
+
+                                <polygon points="100,45 130,75 100,105 70,75" fill="#FC6D26" />
+                                <circle cx="100" cy="24" r="14" fill="#F8C301" />
+
+                                <polygon points="150,45 180,75 150,105 120,75" fill="#004B87" />
+                                <circle cx="150" cy="24" r="14" fill="#FC6D26" />
+
+                                <text x="210" y="78" fill="#004B87" font-family="'Plus Jakarta Sans', sans-serif" font-weight="900" font-size="68" letter-spacing="-1">WEHYB</text>
+                            </svg>
+                            <span className="hidden sm:inline bg-orange-500/10 text-orange-400 border border-orange-500/20 text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-wider">
+                                July 2026 Addendum
+                            </span>
+                        </div>
+
+                        {/* Save Key Box */}
+                        <div className="flex flex-col gap-1 max-w-sm w-full sm:w-auto">
+                            <div className="flex items-center gap-3 bg-slate-900/60 px-4 py-2.5 rounded-xl border border-slate-800 w-full">
+                                <i className="fa-solid fa-key text-orange-400"></i>
+                                <input 
+                                    type="password" 
+                                    placeholder="Gemini API Key..." 
+                                    value={apiKey} 
+                                    onChange={(e) => setApiKey(e.target.value)}
+                                    className="bg-transparent text-xs text-slate-300 focus:outline-none w-full"
+                                />
+                                {apiKey ? (
+                                    <span className="text-[10px] text-emerald-400 font-bold uppercase flex items-center gap-1">
+                                        <i className="fa-solid fa-circle text-[6px]"></i> Ready
+                                    </span>
+                                ) : (
+                                    <span
+                                        className="text-[10px] text-orange-400 font-semibold uppercase cursor-help"
+                                        title="No key yet — every tab works in Demo Mode with sample output"
+                                    >
+                                        Demo
+                                    </span>
+                                )}
+                            </div>
+                            {!apiKey && (
+                                <a
+                                    href="https://aistudio.google.com/apikey"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-[10px] text-slate-500 hover:text-orange-400 px-1 flex items-center gap-1"
+                                >
+                                    <i className="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
+                                    Get a free key for live generation (stored in your browser only)
+                                </a>
+                            )}
+                            {apiKey && storageBlocked && (
+                                <span className="text-[10px] text-red-400 px-1 flex items-center gap-1" title="Your browser is blocking local storage (private/incognito mode, or privacy settings). The key will work for this session but won't be remembered next time.">
+                                    <i className="fa-solid fa-triangle-exclamation"></i>
+                                    Not saved — private browsing or storage is blocked
+                                </span>
+                            )}
+                            {apiKey && !storageBlocked && (
+                                <span className="text-[10px] text-slate-600 px-1 flex items-center gap-1">
+                                    <i className="fa-solid fa-lock text-[9px]"></i>
+                                    Saved in this browser for next time
+                                </span>
+                            )}
+                        </div>
+                    </header>
+
+                    {/* Demo Mode Explainer Banner */}
+                    {!apiKey && !bannerDismissed && (
+                        <div className="bg-orange-500/10 border-b border-orange-500/20 px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+                            <p className="text-xs text-orange-200 flex items-center gap-2 flex-1 min-w-[240px]">
+                                <i className="fa-solid fa-circle-info text-[#FC6D26]"></i>
+                                <span>
+                                    <strong>Try it instantly — no key needed.</strong> Every tab runs in Demo Mode with realistic sample output.
+                                    Want live AI generation instead? Grab a free key from{" "}
+                                    <a
+                                        href="https://aistudio.google.com/apikey"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="underline font-semibold text-orange-300 hover:text-orange-100"
+                                    >
+                                        Google AI Studio
+                                    </a>{" "}
+                                    and paste it above — it's stored only in your browser, never sent anywhere else.
+                                </span>
+                            </p>
+                            <button
+                                onClick={dismissBanner}
+                                className="text-orange-300 hover:text-white text-xs px-2 py-1 shrink-0"
+                                title="Dismiss"
+                            >
+                                <i className="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+                    )}
+
+                    {/* Workspace Grid Layout */}
+                    <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        
+                        {/* LEFT COLUMN: NAVIGATION & CONTROLS */}
+                        <section className="lg:col-span-4 flex flex-col gap-6">
+                            
+                            {/* Unified Navigation Hub */}
+                            <div className="bg-slate-900 border border-slate-800 p-2.5 rounded-2xl flex flex-col gap-1.5 shadow-xl">
+                                <span className="text-[10px] text-slate-500 font-bold uppercase tracking-widest px-2 mb-1">Select Active Studio</span>
+                                
+                                <button 
+                                    onClick={() => setActiveTab("generator")} 
+                                    className={`w-full py-2.5 px-3 rounded-lg text-left text-xs font-semibold transition-all duration-200 flex items-center justify-between ${
+                                        activeTab === "generator" 
+                                            ? "bg-gradient-to-r from-[#004B87] to-[#FC6D26] text-white shadow-md" 
+                                            : "text-slate-400 hover:text-slate-200 hover:bg-slate-800"
+                                    }`}
+                                >
+                                    <span className="flex items-center gap-2"><i className="fa-solid fa-layer-group text-xs"></i> 1-Click Marketing Generator</span>
+                                    <span className="text-[9px] uppercase bg-black/40 px-1.5 py-0.5 rounded text-orange-300">Active</span>
+                                </button>
+
+                                <button 
+                                    onClick={() => setActiveTab("calendar")} 
+                                    className={`w-full py-2.5 px-3 rounded-lg text-left text-xs font-semibold transition-all duration-200 flex items-center justify-between ${
+                                        activeTab === "calendar" 
+                                            ? "bg-gradient-to-r from-[#004B87] to-[#FC6D26] text-white shadow-md" 
+                                            : "text-slate-400 hover:text-slate-200 hover:bg-slate-800"
+                                    }`}
+                                >
+                                    <span className="flex items-center gap-2"><i className="fa-solid fa-calendar-days text-xs"></i> 2-Week LinkedIn Plan</span>
+                                    <span className="text-[9px] uppercase bg-orange-500/10 text-[#FC6D26] px-1.5 py-0.5 rounded font-bold">Launch</span>
+                                </button>
+
+                                <button 
+                                    onClick={() => setActiveTab("seo-blog")} 
+                                    className={`w-full py-2.5 px-3 rounded-lg text-left text-xs font-semibold transition-all duration-200 flex items-center justify-between ${
+                                        activeTab === "seo-blog" 
+                                            ? "bg-gradient-to-r from-[#004B87] to-[#FC6D26] text-white" 
+                                            : "text-slate-400 hover:text-slate-200 hover:bg-slate-800"
+                                    }`}
+                                >
+                                    <span className="flex items-center gap-2"><i className="fa-solid fa-file-contract text-xs"></i> 12 Topic SEO Copilot</span>
+                                    <span className="text-[9px] uppercase bg-sky-500/10 text-sky-400 px-1.5 py-0.5 rounded">Grounded</span>
+                                </button>
+
+                                <button 
+                                    onClick={() => setActiveTab("intel")} 
+                                    className={`w-full py-2.5 px-3 rounded-lg text-left text-xs font-semibold transition-all duration-200 flex items-center justify-between ${
+                                        activeTab === "intel" 
+                                            ? "bg-gradient-to-r from-[#004B87] to-[#FC6D26] text-white" 
+                                            : "text-slate-400 hover:text-slate-200 hover:bg-slate-800"
+                                    }`}
+                                >
+                                    <span className="flex items-center gap-2"><i className="fa-solid fa-chart-line text-xs"></i> Competitor Intel & White Space</span>
+                                    <span className="text-[9px] uppercase bg-purple-500/10 text-purple-400 px-1.5 py-0.5 rounded">Strategy</span>
+                                </button>
+
+                                <button 
+                                    onClick={() => setActiveTab("consultant")} 
+                                    className={`w-full py-2.5 px-3 rounded-lg text-left text-xs font-semibold transition-all duration-200 flex items-center justify-between ${
+                                        activeTab === "consultant" 
+                                            ? "bg-gradient-to-r from-[#004B87] to-[#FC6D26] text-white shadow-md" 
+                                            : "text-slate-400 hover:text-slate-200 hover:bg-slate-800"
+                                    }`}
+                                >
+                                    <span className="flex items-center gap-2"><i className="fa-solid fa-user-tie text-xs"></i> B2B Compliance Room</span>
+                                    <span className="text-[9px] uppercase bg-emerald-500/10 text-emerald-400 px-1.5 py-0.5 rounded">Chat</span>
+                                </button>
+
+                                <button 
+                                    onClick={() => setActiveTab("voiceover")} 
+                                    className={`w-full py-2.5 px-3 rounded-lg text-left text-xs font-semibold transition-all duration-200 flex items-center justify-between ${
+                                        activeTab === "voiceover" 
+                                            ? "bg-gradient-to-r from-[#004B87] to-[#FC6D26] text-white shadow-md" 
+                                            : "text-slate-400 hover:text-slate-200 hover:bg-slate-800"
+                                    }`}
+                                >
+                                    <span className="flex items-center gap-2"><i className="fa-solid fa-microphone text-xs"></i> Reel Voiceover Studio</span>
+                                    <span className="text-[9px] uppercase bg-slate-950 text-slate-400 px-1.5 py-0.5 rounded">TTS API</span>
+                                </button>
+
+                                <button 
+                                    onClick={() => setActiveTab("visual-creative")} 
+                                    className={`w-full py-2.5 px-3 rounded-lg text-left text-xs font-semibold transition-all duration-200 flex items-center justify-between ${
+                                        activeTab === "visual-creative" 
+                                            ? "bg-gradient-to-r from-[#004B87] to-[#FC6D26] text-white shadow-md" 
+                                            : "text-slate-400 hover:text-slate-200 hover:bg-slate-800"
+                                    }`}
+                                >
+                                    <span className="flex items-center gap-2"><i className="fa-solid fa-image text-xs"></i> Multi-turn Image Painter</span>
+                                    <span className="text-[9px] uppercase bg-slate-950 text-slate-400 px-1.5 py-0.5 rounded">Imagen</span>
+                                </button>
+
+                                <button 
+                                    onClick={() => setActiveTab("brand-audit")} 
+                                    className={`w-full py-2.5 px-3 rounded-lg text-left text-xs font-semibold transition-all duration-200 flex items-center justify-between ${
+                                        activeTab === "brand-audit" 
+                                            ? "bg-gradient-to-r from-[#004B87] to-[#FC6D26] text-white" 
+                                            : "text-slate-400 hover:text-slate-200 hover:bg-slate-800"
+                                    }`}
+                                >
+                                    <span className="flex items-center gap-2"><i className="fa-solid fa-eye text-xs"></i> Brand Feed Audit</span>
+                                    <span className="text-[9px] uppercase bg-pink-500/10 text-pink-400 px-1.5 py-0.5 rounded">Vision</span>
+                                </button>
+                            </div>
+
+                            {/* Main Active Generator Launcher */}
+                            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col gap-5 shadow-xl">
+                                <div className="flex items-center gap-2 text-slate-200 font-bold text-xs uppercase tracking-wider">
+                                    <i className="fa-solid fa-sliders text-[#FC6D26]"></i> Launchpad Content Trigger
+                                </div>
+
+                                <div className="flex flex-col gap-2">
+                                    <label className="text-xs font-semibold text-slate-300">Prompt Target / Title:</label>
+                                    <textarea
+                                        value={topic}
+                                        onChange={(e) => setTopic(e.target.value)}
+                                        placeholder="Type custom marketing focus here..."
+                                        rows={4}
+                                        className="bg-slate-950 border border-slate-800 focus:border-[#FC6D26] focus:ring-1 focus:ring-[#FC6D26] rounded-xl p-3 text-xs text-slate-200 placeholder-slate-600 resize-none focus:outline-none"
+                                    />
+                                </div>
+
+                                <button
+                                    onClick={generateSocialBundle}
+                                    disabled={loading || !topic}
+                                    className="w-full bg-gradient-to-r from-[#004B87] to-[#FC6D26] hover:brightness-110 disabled:opacity-50 py-3 rounded-xl font-bold text-xs text-white shadow-xl flex items-center justify-center gap-2 transition-all active:scale-95"
+                                >
+                                    {loading ? (
+                                        <>
+                                            <i className="fa-solid fa-rotate animate-spin"></i>
+                                            Processing Strategy Payload...
+                                        </>
+                                    ) : (
+                                        <>
+                                            <i className="fa-solid fa-wand-magic-sparkles text-orange-200 animate-pulse"></i>
+                                            1-Click Carousel & Cap Engine
+                                        </>
+                                    )}
+                                </button>
+                            </div>
+
+                            {/* Reference File Metadata Box */}
+                            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 text-xs text-slate-400 space-y-3 shadow-xl">
+                                <h4 className="font-bold text-slate-200 flex items-center gap-1.5 uppercase text-[9px] tracking-wider text-orange-400">
+                                    <i className="fa-solid fa-file-pdf"></i> Reference Source Files
+                                </h4>
+                                <div className="text-[11px] leading-relaxed space-y-2">
+                                    <p>📌 <strong>Copy of WeHYB - Marketing Intern Assessment.pdf</strong>: Identified Keka HR as the core model for value-first lead templates.</p>
+                                    <p>📌 <strong>Competitor Benchmark Deck</strong>: Revealed POSH at Work's 'legal-news-jacking' and greytHR's volume as core leverage points.</p>
+                                </div>
+                            </div>
+
+                        </section>
+
+                        {/* RIGHT COLUMN: MAIN WORKSPACE INTERACTIVE CARD */}
+                        <section className="lg:col-span-8 flex flex-col gap-6">
+                            
+                            {/* TAB 1: GENERATED ASSETS & VISUAL CANVAS CAROUSEL */}
+                            {activeTab === "generator" && (
+                                <div className="space-y-6">
+                                    
+                                    {/* Carousel Slide Visual Preview */}
+                                    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+                                        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4 mb-6">
+                                            <div>
+                                                <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                                                    <i className="fa-solid fa-layer-group text-orange-500"></i> Active Carousel Slide Canvas
+                                                </h2>
+                                                <p className="text-xs text-slate-400">Customized according to the official WeHYB brand guidelines logo colors.</p>
+                                            </div>
+
+                                            {/* Guidelines Theme Selector */}
+                                            <div className="flex items-center gap-2">
+                                                <span className="text-xs font-semibold text-slate-400">Color Palette:</span>
+                                                <select
+                                                    value={selectedStyle.id}
+                                                    onChange={(e) => {
+                                                        const style = STYLE_PRESETS.find(s => s.id === e.target.value);
+                                                        if (style) setSelectedStyle(style);
+                                                    }}
+                                                    className="bg-slate-950 border border-slate-800 text-xs text-slate-200 font-semibold p-2.5 rounded-xl focus:outline-none focus:ring-1 focus:ring-[#FC6D26]"
+                                                >
+                                                    {STYLE_PRESETS.map((s) => (
+                                                        <option key={s.id} value={s.id}>{s.name}</option>
+                                                    ))}
+                                                </select>
+                                            </div>
+                                        </div>
+
+                                        <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
+                                            {/* Main Visual Slide Card */}
+                                            <div className="md:col-span-7 flex flex-col items-center gap-4">
+                                                <div 
+                                                    style={{ 
+                                                        background: selectedStyle.bg,
+                                                        fontFamily: 'Plus Jakarta Sans, sans-serif'
+                                                    }}
+                                                    className="w-full aspect-square rounded-2xl p-8 relative flex flex-col justify-between shadow-2xl transition-all duration-300 overflow-hidden border border-white/5"
+                                                >
+                                                    {/* Header brand details */}
+                                                    <div className="flex justify-between items-center">
+                                                        <div className="flex items-center gap-1.5">
+                                                            {/* SVG Interlock Replica inside preview */}
+                                                            <div className="flex items-center gap-0.5 scale-75 origin-left">
+                                                                <span className="w-3 h-3 bg-[#F8C301] rotate-45 inline-block"></span>
+                                                                <span className="w-3 h-3 bg-[#FC6D26] rotate-45 inline-block"></span>
+                                                                <span className="w-3 h-3 bg-[#004B87] rotate-45 inline-block"></span>
+                                                            </div>
+                                                            <span style={{ color: selectedStyle.textColor }} className="font-extrabold text-lg tracking-tight">WEHYB</span>
+                                                            <span style={{ color: selectedStyle.accentColor }} className="text-[9px] font-bold tracking-widest uppercase">Compliance</span>
+                                                        </div>
+                                                        <span style={{ color: selectedStyle.secondaryColor }} className="text-sm font-bold tracking-widest">
+                                                            0{slides[activeSlideIndex]?.slideNum} / 05
+                                                        </span>
+                                                    </div>
+
+                                                    {/* Central Text body */}
+                                                    <div className="space-y-4 my-auto">
+                                                        <h3 style={{ color: selectedStyle.textColor }} className="text-3xl font-black leading-tight tracking-tight">
+                                                            {slides[activeSlideIndex]?.title}
+                                                        </h3>
+                                                        <div style={{ backgroundColor: selectedStyle.accentColor }} className="w-20 h-1.5 rounded-full" />
+                                                        <p style={{ color: `${selectedStyle.textColor}DD` }} className="text-base font-medium leading-relaxed">
+                                                            {slides[activeSlideIndex]?.body}
+                                                        </p>
+                                                    </div>
+
+                                                    {/* Footer Swipe details */}
+                                                    <div className="flex justify-between items-center border-t border-white/10 pt-3">
+                                                        <span style={{ color: `${selectedStyle.textColor}88` }} className="text-[10px] font-extrabold uppercase tracking-widest">
+                                                            SWIPE TO LEARN NEXT STEP
+                                                        </span>
+                                                        <div className="flex gap-1.5">
+                                                            {slides.map((_, idx) => (
+                                                                <div 
+                                                                    key={idx}
+                                                                    style={{ 
+                                                                        backgroundColor: idx === activeSlideIndex 
+                                                                            ? selectedStyle.accentColor 
+                                                                            : `${selectedStyle.textColor}22` 
+                                                                    }}
+                                                                    className="w-1.5 h-1.5 rounded-full"
+                                                                />
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                {/* Exporter triggers */}
+                                                <button
+                                                    onClick={() => exportSlideAsPNG(activeSlideIndex)}
+                                                    className="w-full bg-[#004B87]/20 hover:bg-[#004B87]/30 border border-[#004B87]/30 text-xs py-3 px-4 rounded-xl flex items-center justify-center gap-2 text-orange-400 font-semibold active:scale-95 transition-all"
+                                                >
+                                                    <i className="fa-solid fa-download"></i> Save Slide as High-Res PNG (1080x1080)
+                                                </button>
+                                            </div>
+
+                                            {/* Slide Editor Panel */}
+                                            <div className="md:col-span-5 flex flex-col gap-4">
+                                                <span className="text-xs font-bold text-orange-400 uppercase tracking-wider">Slide Navigator</span>
+                                                <div className="grid grid-cols-5 gap-2">
+                                                    {slides.map((s, idx) => (
+                                                        <button
+                                                            key={idx}
+                                                            onClick={() => setActiveSlideIndex(idx)}
+                                                            className={`py-2 rounded-lg border font-bold text-sm transition-all ${
+                                                                activeSlideIndex === idx 
+                                                                    ? "bg-[#004B87] border-[#004B87] text-white" 
+                                                                    : "bg-slate-950 border-slate-800 text-slate-400 hover:bg-slate-800"
+                                                            }`}
+                                                        >
+                                                            S{idx + 1}
+                                                        </button>
+                                                    ))}
+                                                </div>
+
+                                                <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-4">
+                                                    <div className="flex flex-col gap-1">
+                                                        <label className="text-[11px] font-bold text-slate-400 uppercase">Slide Hook Headline</label>
+                                                        <input
+                                                            type="text"
+                                                            value={slides[activeSlideIndex]?.title || ""}
+                                                            onChange={(e) => handleSlideChange("title", e.target.value)}
+                                                            className="bg-slate-900 border border-slate-800 rounded-lg p-2.5 text-xs text-white focus:outline-none focus:border-[#FC6D26]"
+                                                        />
+                                                    </div>
+
+                                                    <div className="flex flex-col gap-1">
+                                                        <label className="text-[11px] font-bold text-slate-400 uppercase">Slide Context Copy</label>
+                                                        <textarea
+                                                            rows={4}
+                                                            value={slides[activeSlideIndex]?.body || ""}
+                                                            onChange={(e) => handleSlideChange("body", e.target.value)}
+                                                            className="bg-slate-900 border border-slate-800 rounded-lg p-2.5 text-xs text-slate-300 focus:outline-none focus:border-[#FC6D26] resize-none"
+                                                        />
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* LinkedIn & Instagram Captions */}
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        {/* LinkedIn Segment */}
+                                        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between shadow-xl">
+                                            <div>
+                                                <div className="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+                                                    <span className="flex items-center gap-1.5 text-sky-400 text-xs font-bold uppercase tracking-widest">
+                                                        <i className="fa-brands fa-linkedin text-sm"></i> LinkedIn Post (B2B Target)
+                                                    </span>
+                                                    <button onClick={() => copyToClipboard(linkedinCaption)} className="text-slate-400 hover:text-white p-1 rounded-md hover:bg-slate-800">
+                                                        <i className="fa-regular fa-copy"></i>
+                                                    </button>
+                                                </div>
+                                                <textarea
+                                                    value={linkedinCaption}
+                                                    onChange={(e) => setLinkedinCaption(e.target.value)}
+                                                    rows={10}
+                                                    className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-slate-300 focus:outline-none focus:border-[#FC6D26] resize-none"
+                                                />
+                                            </div>
+                                        </div>
+
+                                        {/* Instagram Caption */}
+                                        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between shadow-xl">
+                                            <div>
+                                                <div className="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+                                                    <span className="flex items-center gap-1.5 text-pink-500 text-xs font-bold uppercase tracking-widest">
+                                                        <i className="fa-brands fa-instagram text-sm"></i> Instagram Caption
+                                                    </span>
+                                                    <button onClick={() => copyToClipboard(instagramCaption)} className="text-slate-400 hover:text-white p-1 rounded-md hover:bg-slate-800">
+                                                        <i className="fa-regular fa-copy"></i>
+                                                    </button>
+                                                </div>
+                                                <textarea
+                                                    value={instagramCaption}
+                                                    onChange={(e) => setInstagramCaption(e.target.value)}
+                                                    rows={10}
+                                                    className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-slate-300 focus:outline-none focus:border-[#FC6D26] resize-none"
+                                                />
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Video Reel Script Area */}
+                                    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+                                        <div className="flex items-center justify-between border-b border-slate-800 pb-4 mb-4">
+                                            <div className="flex items-center gap-2">
+                                                <i className="fa-solid fa-video text-orange-500"></i>
+                                                <h3 className="text-sm font-bold text-white uppercase tracking-wider">60-Sec Educational Reel Script</h3>
+                                            </div>
+                                            <button onClick={() => copyToClipboard(reelScript)} className="text-slate-400 hover:text-white p-1.5 rounded-md hover:bg-slate-800 text-xs flex items-center gap-1">
+                                                <i className="fa-regular fa-copy"></i> Copy Script
+                                            </button>
+                                        </div>
+                                        <textarea
+                                            value={reelScript}
+                                            onChange={(e) => setReelScript(e.target.value)}
+                                            rows={6}
+                                            className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-slate-300 font-mono focus:outline-none resize-none"
+                                        />
+                                    </div>
+
+                                </div>
+                            )}
+
+                            {/* TAB 2: LINKEDIN LAUNCH CALENDAR */}
+                            {activeTab === "calendar" && (
+                                <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-6 shadow-xl">
+                                    <div>
+                                        <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                                            <i className="fa-solid fa-calendar-days text-orange-500"></i> 2-Week LinkedIn Launch Plan (Mon/Wed/Fri Cadence)
+                                        </h2>
+                                        <p className="text-xs text-slate-400 mt-1">
+                                            Puts the Part 3 recommendation into action: frequent enough to fix WeHYB's weakest channel without overwhelm. Rotates all five pillars. Click any card to load it directly into the content generator!
+                                        </p>
+                                    </div>
+
+                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                        {LAUNCH_CALENDAR.map((item, idx) => (
+                                            <div 
+                                                key={idx}
+                                                className="bg-slate-950 border border-slate-800 p-4 rounded-xl flex flex-col justify-between hover:border-orange-500/50 transition-all cursor-pointer group relative overflow-hidden"
+                                                onClick={() => {
+                                                    setTopic(item.title);
+                                                    setBlogTopic(`Expert guide: ${item.title}`);
+                                                    setAdPrompt(`A professional minimal template visual for WeHYB representing: ${item.title}`);
+                                                    setActiveTab("generator");
+                                                    triggerToast(`Loaded Launch Calendar Topic: "${item.pillar}"!`);
+                                                }}
+                                            >
+                                                <div className="absolute top-0 right-0 h-1.5 w-1/3 bg-gradient-to-r from-[#004B87] to-[#FC6D26]" />
+                                                <div className="space-y-2">
+                                                    <div className="flex items-center justify-between">
+                                                        <span className="text-[10px] font-bold text-orange-400 bg-slate-900 border border-slate-800 px-2 py-0.5 rounded">
+                                                            {item.day}
+                                                        </span>
+                                                        <span className="text-[9px] text-slate-500 font-semibold">{item.format}</span>
+                                                    </div>
+                                                    <span className="text-[9px] font-bold text-sky-400 uppercase tracking-widest block">{item.pillar}</span>
+                                                    <h3 className="text-xs font-bold text-slate-200 group-hover:text-orange-400 transition-colors line-clamp-3">
+                                                        {item.title}
+                                                    </h3>
+                                                </div>
+
+                                                <div className="mt-4 pt-3 border-t border-slate-900 flex justify-between items-center text-[10px]">
+                                                    <span className="text-slate-500">CTA: <strong className="text-slate-300">{item.cta}</strong></span>
+                                                    <span className="text-[#FC6D26] font-semibold flex items-center gap-1">Load <i className="fa-solid fa-arrow-right"></i></span>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* TAB 3: 12 SEARCH-INTENT TOPIC SEO COPILOT */}
+                            {activeTab === "seo-blog" && (
+                                <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-6 shadow-xl">
+                                    <div>
+                                        <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                                            <i className="fa-solid fa-file-contract text-[#004B87]"></i> 12 Search-Intent Topics & Outlines
+                                        </h2>
+                                        <p className="text-xs text-slate-400">
+                                            Aligned with lessons from Keka HR: SEO targets narrow, specific, searchable questions that founders query, not broad topics.
+                                        </p>
+                                    </div>
+
+                                    {/* Proof of Execution Outlines */}
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        {SAMPLE_BLOGS.map((blog) => (
+                                            <div 
+                                                key={blog.id}
+                                                className="bg-slate-950 border border-slate-800 hover:border-orange-500 p-4 rounded-xl flex flex-col justify-between transition-all"
+                                            >
+                                                <div>
+                                                    <span className="bg-orange-500/10 text-orange-400 text-[9px] font-bold px-2 py-0.5 rounded-full uppercase">Sample Outline</span>
+                                                    <h3 className="text-xs font-bold text-slate-200 mt-2">{blog.title}</h3>
+                                                    <p className="text-[11px] text-slate-500 mt-1 italic">"{blog.hook}"</p>
+                                                </div>
+
+                                                <button
+                                                    onClick={() => {
+                                                        setBlogTopic(blog.title);
+                                                        setBlogOutput(blog.outline);
+                                                        triggerToast("Sample Outline loaded into ground output!");
+                                                    }}
+                                                    className="w-full bg-[#004B87]/20 border border-[#004B87]/30 hover:bg-[#004B87]/40 text-xs py-2 px-3 rounded-lg text-slate-300 font-bold mt-4"
+                                                >
+                                                    Load Sample Outline to Output
+                                                </button>
+                                            </div>
+                                        ))}
+                                    </div>
+
+                                    {/* 12 Search-Intent Queries Selector */}
+                                    <div className="border-t border-slate-800/80 pt-4">
+                                        <span className="text-xs font-bold text-slate-400 uppercase tracking-widest block mb-3">12 High-Intent Search Queries:</span>
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                                            {SEO_TOPIC_LIST.map((topic, index) => (
+                                                <button
+                                                    key={index}
+                                                    onClick={() => {
+                                                        setBlogTopic(topic.title);
+                                                        setBlogOutput("");
+                                                        generateGroundedBlog();
+                                                    }}
+                                                    className="bg-slate-950 border border-slate-800 hover:border-orange-500/50 p-3 rounded-xl text-left transition-all flex flex-col justify-between h-24"
+                                                >
+                                                    <span className="text-[9px] font-bold text-sky-400 uppercase tracking-wide">{topic.category}</span>
+                                                    <h4 className="text-[11px] font-bold text-slate-300 line-clamp-2 mt-1">{topic.title}</h4>
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    {/* Output area */}
+                                    {blogTopic && (
+                                        <div className="bg-slate-950 border border-slate-800 rounded-xl p-5 space-y-4">
+                                            <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+                                                <span className="text-xs font-bold text-orange-400 uppercase tracking-widest">Active Article Draft</span>
+                                                <div className="flex gap-2">
+                                                    <button onClick={() => copyToClipboard(blogOutput)} className="text-slate-400 hover:text-white text-xs">
+                                                        <i className="fa-regular fa-copy"></i> Copy Raw Markdown
+                                                    </button>
+                                                </div>
+                                            </div>
+                                            <div className="max-h-[350px] overflow-y-auto text-xs text-slate-300 leading-relaxed space-y-3 mono-font whitespace-pre-wrap">
+                                                {blogOutput ? blogOutput : "Click a query to trigger search grounded generation..."}
+                                            </div>
+
+                                            {blogSources.length > 0 && (
+                                                <div className="border-t border-slate-800/80 pt-3">
+                                                    <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider block mb-2">Web sources utilized:</span>
+                                                    <div className="flex flex-wrap gap-2">
+                                                        {blogSources.map((source, sIdx) => (
+                                                            <a 
+                                                                key={sIdx}
+                                                                href={source.uri} 
+                                                                target="_blank" 
+                                                                rel="noopener noreferrer"
+                                                                className="text-[10px] bg-slate-900 border border-slate-800 hover:border-orange-500 text-orange-300 px-2 py-1 rounded flex items-center gap-1"
+                                                            >
+                                                                <i className="fa-solid fa-link text-[8px]"></i> {source.title}
+                                                            </a>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+
+                            {/* TAB 4: STRATEGIC COMPETITOR INTELLIGENCE */}
+                            {activeTab === "intel" && (
+                                <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-6 shadow-xl">
+                                    <div>
+                                        <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                                            <i className="fa-solid fa-chart-line text-[#FC6D26]"></i> Competitor Benchmarks & WeHYB White Space (July 2026)
+                                        </h2>
+                                        <p className="text-xs text-slate-400">
+                                            Evaluating positioning vectors to target strategic growth gaps in B2B HR.
+                                        </p>
+                                    </div>
+
+                                    {/* Scale Snapshot */}
+                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                                        {COMPETITOR_METRICS.map((comp, idx) => (
+                                            <div key={idx} className="bg-slate-950 border border-slate-800 p-4 rounded-xl space-y-3">
+                                                <div className="flex items-center justify-between border-b border-slate-900 pb-2">
+                                                    <h3 className="text-xs font-black text-slate-200">{comp.brand}</h3>
+                                                    <span className="text-[9px] font-bold text-orange-400 uppercase tracking-widest">July 2026</span>
+                                                </div>
+                                                <div className="space-y-1 text-[11px] leading-relaxed">
+                                                    <p><strong className="text-slate-500">LinkedIn Followers:</strong> <span className="text-slate-300">{comp.followers}</span></p>
+                                                    <p><strong className="text-slate-500">Instagram:</strong> <span className="text-slate-300">{comp.instagram}</span></p>
+                                                    <p><strong className="text-slate-500">Model:</strong> <span className="text-slate-300">{comp.model}</span></p>
+                                                    <p><strong className="text-slate-500">Scale:</strong> <span className="text-slate-300">{comp.scale}</span></p>
+                                                    <p className="mt-2 text-[10px] text-slate-400 italic"><strong>Content Focus:</strong> {comp.pillar}</p>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+
+                                    {/* Positioning Lane Map */}
+                                    <div className="bg-slate-950 border border-slate-800 p-5 rounded-2xl space-y-4">
+                                        <h3 className="text-xs font-bold text-slate-200 uppercase tracking-wider">Positioning Matrix Grid</h3>
+                                        
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                            {/* Axis diagram */}
+                                            <div className="border border-slate-800/80 p-4 rounded-xl space-y-4 flex flex-col justify-between">
+                                                <span className="text-[10px] text-[#FC6D26] font-bold uppercase tracking-wider block">Visualizing the White Space:</span>
+                                                <div className="grid grid-cols-2 gap-2 text-center text-xs">
+                                                    <div className="bg-slate-900 p-3 rounded-lg border border-slate-800">
+                                                        <strong className="text-sky-400 block mb-1">Software-Led</strong>
+                                                        <span className="text-[10px] text-slate-400">Keka HR & greytHR (Crowded Enterprise-to-SME)</span>
+                                                    </div>
+                                                    <div className="bg-slate-900 p-3 rounded-lg border border-slate-800">
+                                                        <strong className="text-purple-400 block mb-1">Service-Led</strong>
+                                                        <span className="text-[10px] text-slate-400">POSH at Work (Boutique legal counsel)</span>
+                                                    </div>
+                                                </div>
+                                                <div className="bg-orange-500/10 border border-orange-500/20 p-4 rounded-xl text-xs leading-relaxed text-orange-200">
+                                                    🚀 <strong>WeHYB Open Lane</strong>: Nobody currently combines service-led compliance consulting with a tailored startup/SME focus. This is WeHYB's open lane!
+                                                </div>
+                                            </div>
+
+                                            {/* Strategic recommendations list */}
+                                            <div className="space-y-3">
+                                                <span className="text-[10px] text-slate-400 font-bold uppercase tracking-widest block">Recommendations to execute:</span>
+                                                <div className="text-xs space-y-3">
+                                                    <div className="flex gap-2.5">
+                                                        <i className="fa-solid fa-circle-check text-emerald-400 mt-0.5"></i>
+                                                        <p className="text-slate-300"><strong>Own the Service-Led Lane</strong>: Offer complimentary startup audits and free downloadable templates to capture leads organically (Keka Model).</p>
+                                                    </div>
+                                                    <div className="flex gap-2.5">
+                                                        <i className="fa-solid fa-circle-check text-emerald-400 mt-0.5"></i>
+                                                        <p className="text-slate-300"><strong>News-Jacking Format</strong>: Monitor labor-law notifications and reactive POSH court rulings to keep compliance relevant.</p>
+                                                    </div>
+                                                    <div className="flex gap-2.5">
+                                                        <i className="fa-solid fa-circle-check text-emerald-400 mt-0.5"></i>
+                                                        <p className="text-slate-300"><strong>Prioritize LinkedIn</strong>: Focus metrics here where founders seek legal trust. Direct all CTAs to audit calls.</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* TAB 5: B2B COMPLIANCE ROOM */}
+                            {activeTab === "consultant" && (
+                                <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-6 shadow-xl flex flex-col justify-between min-h-[550px]">
+                                    <div>
+                                        <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                                            <i className="fa-solid fa-user-tie text-[#004B87]"></i> B2B Statutory Compliance Advisory Room
+                                        </h2>
+                                        <p className="text-xs text-slate-400">Consult with WeHYB's virtual agent regarding POSH guidelines, corporate tax registrations, or employee classification conflicts.</p>
+                                    </div>
+
+                                    {/* Conversation thread */}
+                                    <div className="flex-1 bg-slate-950 border border-slate-800 rounded-xl p-4 my-4 max-h-[350px] overflow-y-auto space-y-3">
+                                        {consultantHistory.map((msg, index) => (
+                                            <div 
+                                                key={index}
+                                                className={`p-3.5 rounded-xl text-xs max-w-[85%] leading-relaxed ${
+                                                    msg.role === "user" 
+                                                        ? "bg-[#004B87]/20 border border-[#004B87]/30 text-slate-100 ml-auto" 
+                                                        : "bg-slate-900 border border-slate-800 text-slate-200"
+                                                }`}
+                                            >
+                                                <div className="flex items-center justify-between gap-4 mb-2">
+                                                    <span className="font-bold text-[10px] text-[#FC6D26] uppercase tracking-wider">
+                                                        {msg.role === "user" ? "You (Founder)" : "WeHYB AI Auditor"}
+                                                    </span>
+                                                    {msg.role === "model" && (
+                                                        <button 
+                                                            onClick={() => speakConsultantResponse(msg.text, index)}
+                                                            disabled={speechLoading !== null}
+                                                            className="text-slate-500 hover:text-orange-400 transition-colors"
+                                                            title="Listen to response"
+                                                        >
+                                                            {speechLoading === index ? (
+                                                                <i className="fa-solid fa-spinner animate-spin"></i>
+                                                            ) : (
+                                                                <i className="fa-solid fa-volume-high"></i>
+                                                            )}
+                                                        </button>
+                                                    )}
+                                                </div>
+                                                <p className="whitespace-pre-wrap">{msg.text}</p>
+                                            </div>
+                                        ))}
+                                        {consultantLoading && (
+                                            <div className="text-xs text-slate-500 animate-pulse flex items-center gap-2 p-2">
+                                                <i className="fa-solid fa-scale-balanced animate-spin text-[#FC6D26]"></i> WeHYB compliance advisor is reviewing statutory directories...
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {/* Text entry block */}
+                                    <div className="flex gap-2">
+                                        <input 
+                                            type="text" 
+                                            value={consultantInput}
+                                            onChange={(e) => setConsultantInput(e.target.value)}
+                                            onKeyDown={(e) => e.key === 'Enter' && sendMessageToConsultant()}
+                                            placeholder="Ask about active statutory guidelines..."
+                                            className="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-xs text-slate-200 placeholder-slate-600 focus:outline-none focus:border-[#FC6D26]"
+                                        />
+                                        <button 
+                                            onClick={sendMessageToConsultant}
+                                            className="bg-[#004B87] hover:bg-[#004B87]/80 text-white px-5 py-3 rounded-xl font-bold text-xs active:scale-95 transition-all"
+                                        >
+                                            Send Query
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* TAB 6: REEL VOICEOVER STUDIO */}
+                            {activeTab === "voiceover" && (
+                                <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-6 shadow-xl">
+                                    <div>
+                                        <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                                            <i className="fa-solid fa-microphone text-orange-500"></i> Reel Voiceover Studio (Gemini L16 Audio output)
+                                        </h2>
+                                        <p className="text-xs text-slate-400">Convert your generated script into high-quality spoken audio clips natively.</p>
+                                    </div>
+
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div className="space-y-4">
+                                            <div className="flex flex-col gap-1.5">
+                                                <label className="text-xs text-slate-400 font-bold uppercase">Select AI voice personality:</label>
+                                                <div className="grid grid-cols-1 gap-2">
+                                                    {PREBUILT_VOICES.map((v) => (
+                                                        <button
+                                                            key={v.id}
+                                                            onClick={() => setTtsVoice(v.id)}
+                                                            className={`p-3 rounded-xl border text-left text-xs font-semibold flex items-center justify-between transition-all ${
+                                                                ttsVoice === v.id 
+                                                                    ? "bg-slate-950 border-[#FC6D26] text-orange-300" 
+                                                                    : "bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700"
+                                                            }`}
+                                                        >
+                                                            <span>{v.label}</span>
+                                                            {ttsVoice === v.id && <i className="fa-solid fa-circle-check text-orange-400"></i>}
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div className="bg-slate-950 border border-slate-800 rounded-xl p-5 flex flex-col justify-between">
+                                            <div className="space-y-4">
+                                                <span className="text-xs font-bold text-orange-400 uppercase tracking-widest">Active voiceover payload:</span>
+                                                <textarea
+                                                    value={reelScript}
+                                                    onChange={(e) => setReelScript(e.target.value)}
+                                                    rows={6}
+                                                    className="w-full bg-slate-900 border border-slate-800 rounded-lg p-2.5 text-xs text-slate-300 focus:outline-none"
+                                                />
+                                            </div>
+
+                                            <div className="mt-6 space-y-4">
+                                                <button
+                                                    onClick={() => generateTTSAudio()}
+                                                    disabled={ttsLoading || !reelScript}
+                                                    className="w-full bg-[#FC6D26] hover:bg-orange-600 disabled:opacity-50 text-white py-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-all"
+                                                >
+                                                    {ttsLoading ? (
+                                                        <>
+                                                            <i className="fa-solid fa-sync animate-spin"></i> Rendering Audio...
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <i className="fa-solid fa-volume-high"></i> Compile 24kHz Audio Voiceover
+                                                        </>
+                                                    )}
+                                                </button>
+
+                                                {audioUrl && (
+                                                    <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-2">
+                                                        <span className="text-[10px] font-bold text-orange-400 uppercase tracking-wider block">Completed WAV output</span>
+                                                        <audio src={audioUrl} controls className="w-full mt-2" />
+                                                        <a 
+                                                            href={audioUrl} 
+                                                            download="wehyb_voiceover.wav"
+                                                            className="text-xs text-orange-400 hover:text-orange-300 underline font-semibold mt-2 block text-center"
+                                                        >
+                                                            <i className="fa-solid fa-file-arrow-down"></i> Direct Download WAV File
+                                                        </a>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* TAB 7: IMAGEN CREATIVE DESIGNER */}
+                            {activeTab === "visual-creative" && (
+                                <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-6 shadow-xl">
+                                    <div>
+                                        <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                                            <i className="fa-solid fa-image text-orange-500"></i> Iterative Campaign Painter (Gemini 3.1 Flash Image)
+                                        </h2>
+                                        <p className="text-xs text-slate-400">Generate compliance graphics and design iteratively by specifying modifications to the active layout canvas.</p>
+                                    </div>
+
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div className="space-y-4">
+                                            <div className="flex flex-col gap-2">
+                                                <label className="text-xs font-bold text-slate-400 uppercase">1. Draft Base Visual Idea:</label>
+                                                <textarea
+                                                    value={adPrompt}
+                                                    onChange={(e) => setAdPrompt(e.target.value)}
+                                                    rows={3}
+                                                    className="w-full bg-slate-950 border border-slate-800 focus:border-[#FC6D26] focus:ring-1 focus:ring-[#FC6D26] rounded-xl p-3 text-xs text-slate-200 placeholder-slate-600"
+                                                    placeholder="Specify corporate elements, minimal tech workspaces..."
+                                                />
+                                                <button
+                                                    onClick={() => generateStockImage(false)}
+                                                    disabled={imageLoading || !adPrompt}
+                                                    className="w-full bg-[#004B87] hover:bg-[#004B87]/80 text-white disabled:opacity-50 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-all"
+                                                >
+                                                    {imageLoading && !imageEditPrompt ? (
+                                                        <><i className="fa-solid fa-sync animate-spin"></i> Painting base image...</>
+                                                    ) : (
+                                                        <><i className="fa-solid fa-wand-magic-sparkles"></i> Render Base Canvas</>
+                                                    )}
+                                                </button>
+                                            </div>
+
+                                            {generatedImage && (
+                                                <div className="border-t border-slate-800 pt-4 flex flex-col gap-2">
+                                                    <label className="text-xs font-bold text-[#FC6D26] uppercase flex items-center gap-1.5">
+                                                        <i className="fa-solid fa-rotate-right"></i> 2. Refine Active Canvas (Multi-turn edit):
+                                                    </label>
+                                                    <textarea
+                                                        value={imageEditPrompt}
+                                                        onChange={(e) => imageEditPrompt(e.target.value)}
+                                                        rows={2}
+                                                        placeholder="Ex: 'Add a professional compliance stamp in the corner' or 'Change layout to warm yellow background'"
+                                                        className="w-full bg-slate-950 border border-[#FC6D26]/30 focus:border-[#FC6D26] rounded-xl p-3 text-xs text-slate-200 placeholder-slate-600"
+                                                    />
+                                                    <button
+                                                        onClick={() => generateStockImage(true)}
+                                                        disabled={imageLoading || !imageEditPrompt}
+                                                        className="w-full bg-gradient-to-r from-[#004B87] to-[#FC6D26] text-white disabled:opacity-50 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-all"
+                                                    >
+                                                        {imageLoading && imageEditPrompt ? (
+                                                            <><i className="fa-solid fa-sync animate-spin"></i> Processing canvas revision...</>
+                                                        ) : (
+                                                            <><i className="fa-solid fa-sliders"></i> Apply Canvas Iteration</>
+                                                        )}
+                                                    </button>
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        <div className="bg-slate-950 border border-slate-800 rounded-xl p-4 flex flex-col items-center justify-center min-h-[300px]">
+                                            {generatedImage ? (
+                                                <div className="space-y-4 w-full">
+                                                    <img src={generatedImage} alt="Iterative layout preview" className="w-full rounded-lg border border-slate-800 max-h-[350px] object-contain" />
+                                                    <div className="flex gap-2">
+                                                        <a 
+                                                            href={generatedImage} 
+                                                            download="wehyb_iterative_visual.png"
+                                                            className="flex-1 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 text-xs py-2 px-3 rounded-lg flex items-center justify-center gap-1.5"
+                                                        >
+                                                            <i className="fa-solid fa-download"></i> Download Image
+                                                        </a>
+                                                        <button 
+                                                            onClick={() => {
+                                                                setGeneratedImage("");
+                                                                setImageHistory([]);
+                                                            }}
+                                                            className="bg-slate-900 border border-slate-800 text-red-400 text-xs px-3 py-2 rounded-lg"
+                                                            title="Reset canvas"
+                                                        >
+                                                            <i className="fa-solid fa-trash"></i>
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            ) : (
+                                                <div className="text-center space-y-2 text-slate-600">
+                                                    <i className="fa-regular fa-image text-5xl"></i>
+                                                    <p className="text-xs font-semibold">Rendered assets will output here.</p>
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* TAB 8: BRAND VISUAL AUDIT */}
+                            {activeTab === "brand-audit" && (
+                                <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-6 shadow-xl">
+                                    <div>
+                                        <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                                            <i className="fa-solid fa-eye text-[#FC6D26]"></i> Visual Brand Audit (Screenshot Analyzer)
+                                        </h2>
+                                        <p className="text-xs text-slate-400">Analyze current assets (like Instagram feeds or ad creatives) against brand standards.</p>
+                                    </div>
+
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div className="space-y-4">
+                                            <div className="flex flex-col gap-2">
+                                                <label className="text-xs font-bold text-slate-400 uppercase">Upload promo graphic or feed screenshot:</label>
+                                                <input 
+                                                    type="file" 
+                                                    accept="image/*" 
+                                                    onChange={handleImageUpload}
+                                                    className="text-xs text-slate-400 file:bg-slate-950 file:border file:border-slate-800 file:text-slate-300 file:px-3 file:py-2 file:rounded-lg file:mr-3"
+                                                />
+                                            </div>
+
+                                            {uploadedImage && (
+                                                <div className="border border-slate-800 rounded-xl overflow-hidden max-h-[220px]">
+                                                    <img src={uploadedImage} alt="Uploaded feed" className="w-full object-cover max-h-[220px]" />
+                                                </div>
+                                            )}
+
+                                            <button
+                                                onClick={auditBrandVisual}
+                                                disabled={auditLoading || !uploadedImage}
+                                                className="w-full bg-[#FC6D26] hover:bg-orange-600 text-white disabled:opacity-50 py-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-all"
+                                            >
+                                                {auditLoading ? (
+                                                    <>
+                                                        <i className="fa-solid fa-sync animate-spin"></i> Vision engine auditing...
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <i className="fa-solid fa-robot"></i> Run automated visual audit
+                                                    </>
+                                                )
+                                            }
+                                            </button>
+                                        </div>
+
+                                        <div className="bg-slate-950 border border-slate-800 rounded-xl p-5">
+                                            <span className="text-xs font-bold text-orange-400 uppercase tracking-widest block mb-3">AI Critique & Action checklist</span>
+                                            
+                                            {auditResult ? (
+                                                <div className="text-xs text-slate-300 leading-relaxed whitespace-pre-wrap max-h-[350px] overflow-y-auto">
+                                                    {auditResult}
+                                                </div>
+                                            ) : (
+                                                <div className="text-center py-12 text-slate-600 space-y-2">
+                                                    <i className="fa-solid fa-clipboard-question text-4xl"></i>
+                                                    <p className="text-xs font-semibold">Vision response details will print here.</p>
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
+                        </section>
+
+                    </main>
+
+                    {/* Footer */}
+                    <footer className="border-t border-slate-900 py-6 text-center text-xs text-slate-500 bg-slate-950 mt-12">
+                        <p>© 2026 WeHYB Media Co-Pilot Engine. Prepared for Saiyam Jain Marketing Intern Assessment.</p>
+                    </footer>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
