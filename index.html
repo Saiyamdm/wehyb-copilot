@@ -26,30 +26,90 @@
     <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Poppins:wght@600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap');
+
+        :root {
+            --cream: #FBF3E2;
+            --cream-deep: #F3E4C5;
+            --card: #FFFFFF;
+            --ink: #211A12;
+            --ink-soft: #5C5140;
+            --ink-mute: #8F8264;
+            --border-tan: #E7D6AE;
+            --border-tan-strong: #DABE84;
+            --navy: #004B87;
+            --orange: #FC6D26;
+            --yellow: #F8C301;
+        }
+
         body {
             font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--cream);
+            background-image:
+                linear-gradient(rgba(0, 75, 135, 0.07) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 75, 135, 0.07) 1px, transparent 1px);
+            background-size: 34px 34px;
         }
         .mono-font {
             font-family: 'JetBrains Mono', monospace;
         }
+        h1, h2, h3, .brand-heading {
+            font-family: 'Poppins', 'Plus Jakarta Sans', sans-serif;
+        }
+        .text-ink { color: var(--ink) !important; }
+
+        /* --- Brand reskin: remap the dark utility classes to the cream/paper palette --- */
+        .bg-\[\#020D1A\] { background-color: var(--cream) !important; }
+        .bg-\[\#001C33\] { background-color: var(--card) !important; border-color: var(--orange) !important; }
+        .bg-slate-900 { background-color: var(--card) !important; }
+        .bg-slate-950 { background-color: var(--cream) !important; }
+        .bg-slate-800 { background-color: var(--cream-deep) !important; }
+        .hover\:bg-slate-800:hover { background-color: var(--cream-deep) !important; }
+
+        .border-slate-700 { border-color: var(--border-tan-strong) !important; }
+        .border-slate-800 { border-color: var(--border-tan) !important; }
+        .border-slate-900 { border-color: var(--border-tan-strong) !important; }
+        .hover\:border-slate-700:hover { border-color: var(--orange) !important; }
+
+        .text-slate-100, .text-slate-200 { color: var(--ink) !important; }
+        .text-slate-300 { color: var(--ink) !important; }
+        .text-slate-400 { color: var(--ink-soft) !important; }
+        .text-slate-500 { color: var(--ink-mute) !important; }
+        .text-slate-600 { color: var(--ink-mute) !important; }
+        .placeholder-slate-600::placeholder { color: var(--ink-mute) !important; }
+        .hover\:text-slate-200:hover { color: var(--ink) !important; }
+        .hover\:text-white:hover { color: var(--ink) !important; }
+
+        /* Cards read as gently shadowed paper, not flat dark panels */
+        .bg-slate-900.border, .bg-slate-900.rounded-2xl, .bg-slate-900.rounded-xl {
+            box-shadow: 0 2px 0 var(--border-tan-strong), 0 8px 24px -12px rgba(33, 26, 18, 0.25);
+        }
+
+        /* Hand-drawn sparkle decoration, reused across the app */
+        .sparkle {
+            position: absolute;
+            pointer-events: none;
+            opacity: 0.9;
+        }
+
         /* Scrollbar custom styles */
         ::-webkit-scrollbar {
             width: 8px;
             height: 8px;
         }
         ::-webkit-scrollbar-track {
-            background: #020D1A;
+            background: var(--cream);
         }
         ::-webkit-scrollbar-thumb {
-            background: #004B87;
+            background: var(--navy);
             border-radius: 4px;
         }
         ::-webkit-scrollbar-thumb:hover {
-            background: #FC6D26;
+            background: var(--orange);
         }
     </style>
 </head>
+
 <body class="bg-[#020D1A] text-slate-100 min-h-screen antialiased selection:bg-[#FC6D26]/30 selection:text-orange-200">
 
     <div id="root"></div>
@@ -196,6 +256,97 @@ Secure your startup's proprietary assets. WeHYB designs ironclad, compliant offe
             }
         ];
 
+        const LAYOUT_STYLES = [
+            {
+                id: 'myth-grid',
+                name: 'WeHYB Myth-Buster Grid (Native)'
+            },
+            {
+                id: 'corporate-card',
+                name: 'Corporate Gradient Card (Legacy)'
+            }
+        ];
+
+        // --- Canvas doodle helpers for the Myth-Buster Grid export ---
+        function drawGridBg(ctx, w, h, bgColor, lineColor) {
+            ctx.fillStyle = bgColor;
+            ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = lineColor;
+            ctx.lineWidth = 1;
+            const step = 40;
+            for (let x = 0; x <= w; x += step) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+            }
+            for (let y = 0; y <= h; y += step) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+            }
+        }
+        function drawZigzagDoodle(ctx, x, y, size, color) {
+            ctx.strokeStyle = color;
+            ctx.lineWidth = size * 0.22;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(x + size * 0.5, y - size * 0.6);
+            ctx.lineTo(x + size, y);
+            ctx.lineTo(x + size * 1.5, y - size * 0.6);
+            ctx.stroke();
+        }
+        function drawStarburstDoodle(ctx, cx, cy, r, color) {
+            ctx.fillStyle = color;
+            const spikes = 8;
+            for (let i = 0; i < spikes; i++) {
+                const angle = (Math.PI * 2 * i) / spikes;
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate(angle);
+                ctx.beginPath();
+                ctx.ellipse(0, -r * 0.55, r * 0.16, r * 0.55, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+        function drawSparkDoodle(ctx, x, y, size, color) {
+            // Small 4-point sparkle
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(x, y - size);
+            ctx.quadraticCurveTo(x + size * 0.15, y - size * 0.15, x + size, y);
+            ctx.quadraticCurveTo(x + size * 0.15, y + size * 0.15, x, y + size);
+            ctx.quadraticCurveTo(x - size * 0.15, y + size * 0.15, x - size, y);
+            ctx.quadraticCurveTo(x - size * 0.15, y - size * 0.15, x, y - size);
+            ctx.fill();
+        }
+        function drawCornerHandles(ctx, x, y, w, h, color) {
+            ctx.strokeStyle = '#00000055';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(x, y, w, h);
+            const s = 10;
+            ctx.fillStyle = color;
+            [[x, y], [x + w, y], [x, y + h], [x + w, y + h]].forEach(([cx, cy]) => {
+                ctx.fillRect(cx - s / 2, cy - s / 2, s, s);
+            });
+        }
+        function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight) {
+            const words = String(text).split(' ');
+            let line = '';
+            let curY = y;
+            for (let n = 0; n < words.length; n++) {
+                const testLine = line + words[n] + ' ';
+                const metrics = ctx.measureText(testLine);
+                if (metrics.width > maxWidth && n > 0) {
+                    ctx.fillText(line.trim(), x, curY);
+                    line = words[n] + ' ';
+                    curY += lineHeight;
+                } else {
+                    line = testLine;
+                }
+            }
+            ctx.fillText(line.trim(), x, curY);
+            return curY;
+        }
+
         const PREBUILT_VOICES = [
             { id: "Zephyr", label: "Zephyr (Bright & Professional)" },
             { id: "Puck", label: "Puck (Upbeat & Energetic)" },
@@ -284,6 +435,7 @@ Secure your startup's proprietary assets. WeHYB designs ironclad, compliant offe
             ]);
             
             const [selectedStyle, setSelectedStyle] = useState(STYLE_PRESETS[0]);
+            const [layoutStyle, setLayoutStyle] = useState(LAYOUT_STYLES[0].id);
             const [activeSlideIndex, setActiveSlideIndex] = useState(0);
 
             // Copy templates
@@ -366,23 +518,23 @@ Secure your startup's proprietary assets. WeHYB designs ironclad, compliant offe
                     setTimeout(() => {
                         const isPOSH = topic.toLowerCase().includes("posh");
                         const simulatedSlides = isPOSH ? [
-                            { title: "Avoid ₹50k POSH Fines", body: "Many Indian startups ignore mandatory POSH compliance when crossing 10+ team members.", slideNum: 1 },
-                            { title: "The 10-Employee Rule", body: "Once you hit 10 team members (including interns & contractors), you must establish an ICC committee.", slideNum: 2 },
-                            { title: "What is the ICC?", body: "The Internal Complaints Committee requires a senior female presiding officer and external legal expert.", slideNum: 3 },
-                            { title: "Immediate Actions", body: "1. Draft custom guidelines. \n2. Form ICC. \n3. Execute annual team sensitivity training.", slideNum: 4 },
-                            { title: "Get Your Free Checklist", body: "We compiled a comprehensive POSH policy launchpad. Type 'COMPLY' below for instant access!", slideNum: 5 }
+                            { title: "4 POSH Myths That Cost Startups Real Money", body: "Which one do you still believe?", slideNum: 1 },
+                            { title: "POSH only applies to large companies", body: "Reality: Any organization with 10+ employees — including interns and contractors — must have a POSH Internal Committee.", slideNum: 2 },
+                            { title: "We'll register our ICC once we're audited", body: "Reality: Non-compliance risks a ₹50,000 penalty and reputational damage if a complaint surfaces with no process on record.", slideNum: 3 },
+                            { title: "One policy document is enough", body: "Reality: Compliance means a written policy, a formally constituted Internal Committee, AND annual reporting — not just a PDF.", slideNum: 4 },
+                            { title: "Which myth surprised you the most?", body: "Comment below, or DM 'COMPLY' if you'd like expert guidance for your business.", slideNum: 5 }
                         ] : [
-                            { title: "Startup Statutory Traps", body: "Many founders focus exclusively on product growth, leaving critical regulatory gaps open.", slideNum: 1 },
-                            { title: "Core Liability Risks", body: "Misclassifying employees, missing local registrations, and lack of standard HR policies lead to severe penalties.", slideNum: 2 },
-                            { title: "PASSED pre-seed Audits", body: "Venture firms run tight legal checks. Standardize contracts early to build trust.", slideNum: 3 },
-                            { title: "Action Plan Checklist", body: "1. Deploy standard templates. \n2. Review statutory payroll. \n3. Stay compliant year-round.", slideNum: 4 },
-                            { title: "Claim Free Framework", body: "Unlock our pre-seed operational template. Comment 'START' or DM us for immediate access!", slideNum: 5 }
+                            { title: "4 HR Myths That Hurt Growing Businesses", body: "Which one do you still believe?", slideNum: 1 },
+                            { title: "We're too small to need HR", body: "Reality: The earlier you build systems, the easier growth becomes.", slideNum: 2 },
+                            { title: "Employees leave because of salary", body: "Reality: Poor management, culture, and growth opportunities often matter more.", slideNum: 3 },
+                            { title: "We'll create policies when we scale", body: "Reality: Scaling without policies creates bigger problems later.", slideNum: 4 },
+                            { title: "Which myth surprised you the most?", body: "Comment below, or DM 'GROWTH' for a quick assessment.", slideNum: 5 }
                         ];
 
                         setSlides(simulatedSlides);
-                        setLinkedinCaption(`🔍 HOW TO SECURE YOUR STARTUP AGAINST HR LIABILITY\n\nScale-ups often overlook foundational regulatory frameworks until it blocks funding audits. Whether it's POSH, worker classification, or local tax structures, starting compliant is 10x cheaper than fixing an audit failure.\n\n👉 DM us 'COMPLY' to unlock our master toolkit curated for Indian MSMEs!\n\n#HRCompliance #IndianStartups #VCFunding #CorporateCompliance`);
-                        setInstagramCaption(`❌ Stop scrolling if you're scaling a startup team!\n\nBuilding an empire means securing your foundation. Watch out for mandatory POSH committee triggers and tax filings.\n\n💬 Comment 'COMPLY' and we'll slide our operational templates directly into your DMs!\n\n#WeHYB #IndianStartups #ComplianceSupport`);
-                        setReelScript(`🚨 HOOK: Stop scrolling if you are an Indian founder with more than 9 employees!\n\n🎬 VISUAL: Person looking stressed over paperwork, shifting to a confident clear workspace layout.\n\n💬 VOICEOVER: The exact moment you hit 10 team members, POSH regulations require you to have an ICC committee. Miss this, and you risk a ₹50,000 fine and your operating license. Build compliance early!\n\n🔥 Call To Action: Comment 'COMPLY' for our free startup starter checklist!`);
+                        setLinkedinCaption(`🔍 THE HR MYTHS QUIETLY COSTING STARTUPS MONEY\n\nMost founders don't get blindsided by bad decisions — they get blindsided by bad assumptions. "We're too small for HR." "Policies can wait until we scale." Each one feels reasonable, until it isn't.\n\n👉 DM us 'GROWTH' for a quick assessment of where your startup actually stands!\n\n#HRCompliance #IndianStartups #VCFunding #CorporateCompliance`);
+                        setInstagramCaption(`❌ Still believe one of these HR myths?\n\nSame family, same team, new problems — most founders don't realize a myth is costing them until it already has.\n\n💬 Comment 'GROWTH' and we'll slide a free assessment straight into your DMs!\n\n#WeHYB #IndianStartups #ComplianceSupport`);
+                        setReelScript(`🚨 HOOK: "We're too small to need HR." Sound familiar?\n\n🎬 VISUAL: Split screen — founder confidently ignoring paperwork vs. the same founder stressed over a compliance notice 6 months later.\n\n💬 VOICEOVER: Some of the biggest HR mistakes don't start with bad decisions — they start with bad assumptions. The earlier you build systems, the easier growth becomes. Waiting until you "need" HR usually means you already needed it three hires ago.\n\n🔥 Call To Action: Comment 'GROWTH' for a free 5-system HR assessment!`);
                         
                         setActiveSlideIndex(0);
                         setLoading(false);
@@ -395,28 +547,34 @@ Secure your startup's proprietary assets. WeHYB designs ironclad, compliant offe
 
                 const promptText = `
                 You are a world-class digital marketer & B2B SaaS copywriting expert with 10 years of experience.
-                Your task is to generate a comprehensive social media content bundle for a B2B HR & statutory compliance brand called 'WeHYB'.
+                Your task is to generate a "Myth vs. Reality" carousel content bundle for a B2B HR & statutory compliance brand called 'WeHYB', in the exact narrative format WeHYB already uses on its Instagram (@wehybindia).
                 Target audience: Startup founders, CEOs, HR Managers, and MSMEs.
                 
                 Topic requested: "${topic}"
 
+                FORMAT RULES (must follow exactly — this mirrors WeHYB's existing carousel template):
+                - Slide 1 is the COVER: title is a punchy headline naming how many myths/tips this covers (e.g. "4 [Topic] Myths That Hurt Growing Businesses"), body is a short engaging subtitle/question (e.g. "Which one do you still believe?").
+                - Slides 2, 3, and 4 are MYTH slides: title is the MYTH itself, phrased as a short false belief a founder might say (max 8 words, e.g. "We're too small to need HR"). body MUST start with the literal word "Reality:" followed by the corrected truth in one punchy sentence (max 100 chars).
+                - Slide 5 is the CTA: title is an engagement question (e.g. "Which myth surprised you the most?"), body is a comment/DM prompt (e.g. "Comment below, or DM '[KEYWORD]' if you'd like expert guidance for your business.").
+
                 Generate a JSON response matching this EXACT schema:
                 {
                   "carouselSlides": [
-                    { "title": "Catchy Hook Title (Max 35 chars)", "body": "Explanatory, punchy body text. Use bullet formatting if helpful. (Max 120 chars)", "slideNum": 1 },
-                    { "title": "Subtopic/Problem Slide", "body": "Clarify the core pain point or statutory trap. (Max 120 chars)", "slideNum": 2 },
-                    { "title": "Actionable Insight", "body": "Clear explanation of compliance or tactical fix. (Max 120 chars)", "slideNum": 3 },
-                    { "title": "Step-by-step Rule", "body": "Action steps, structured and actionable. (Max 120 chars)", "slideNum": 4 },
-                    { "title": "Strong Call to Action", "body": "Clear CTA. e.g. 'Comment/DM for free checklist' or 'Save this post'. (Max 120 chars)", "slideNum": 5 }
+                    { "title": "Cover headline naming the number of myths (Max 40 chars)", "body": "Short subtitle/question (Max 60 chars)", "slideNum": 1 },
+                    { "title": "Myth #1 as a short false-belief statement (Max 8 words)", "body": "Reality: the corrected truth in one sentence (Max 100 chars)", "slideNum": 2 },
+                    { "title": "Myth #2 as a short false-belief statement (Max 8 words)", "body": "Reality: the corrected truth in one sentence (Max 100 chars)", "slideNum": 3 },
+                    { "title": "Myth #3 as a short false-belief statement (Max 8 words)", "body": "Reality: the corrected truth in one sentence (Max 100 chars)", "slideNum": 4 },
+                    { "title": "Engagement question, e.g. 'Which myth surprised you the most?' (Max 60 chars)", "body": "Comment/DM CTA prompt with a specific keyword (Max 100 chars)", "slideNum": 5 }
                   ],
-                  "linkedinCaption": "Deep, highly professional B2B post. Emphasize business risks, funding constraints, legal trust, statistics, structured formatting with clean linebreaks, ending with relevant tags and strong action call.",
-                  "instagramCaption": "Engaging, conversational tone. Uses high visual hooks, bullet-point takeaways, interactive prompt, and grouped compliance hashtags.",
-                  "reelScript": "Format containing: HOOK (0-5s), VISUAL details, detailed VOICEOVER text, and clear CALL TO ACTION."
+                  "linkedinCaption": "Deep, highly professional B2B post framed around the myths vs. reality angle. Emphasize business risks, funding constraints, legal trust, statistics, structured formatting with clean linebreaks, ending with relevant tags and strong action call.",
+                  "instagramCaption": "Engaging, conversational tone framed around the myths vs. reality angle. Uses high visual hooks, bullet-point takeaways, interactive prompt, and grouped compliance hashtags.",
+                  "reelScript": "Format containing: HOOK (0-5s) built around one myth, VISUAL details, detailed VOICEOVER text revealing the reality, and clear CALL TO ACTION."
                 }
 
                 Strict Rules:
                 1. Output ONLY valid JSON.
                 2. Do NOT use markdown code blocks or wrapper text, just the raw JSON.
+                3. Every myth slide's body MUST begin with the word "Reality:" exactly.
                 `;
 
                 try {
@@ -888,6 +1046,152 @@ Secure your startup's proprietary assets. WeHYB designs ironclad, compliant offe
                 canvas.height = 1080;
                 const ctx = canvas.getContext('2d');
 
+                if (layoutStyle === 'myth-grid') {
+                    // ---- WeHYB Myth-Buster Grid native template ----
+                    const CREAM = '#FAF6EF';
+                    const GRIDLINE = '#D9E4F5';
+                    const INK = '#14181F';
+                    const ORANGE = '#FC6D26';
+                    const YELLOW = '#F8C301';
+                    const BLUE = '#004B87';
+                    const isCover = index === 0;
+                    const isCTA = index === slides.length - 1;
+
+                    drawGridBg(ctx, 1080, 1080, CREAM, GRIDLINE);
+
+                    // Header
+                    if (isCover) {
+                        // WEHYB logo mark top-left
+                        ctx.fillStyle = YELLOW;
+                        ctx.beginPath();
+                        ctx.moveTo(70, 40); ctx.lineTo(100, 70); ctx.lineTo(70, 100); ctx.lineTo(40, 70);
+                        ctx.fill();
+                        ctx.fillStyle = ORANGE;
+                        ctx.beginPath();
+                        ctx.moveTo(110, 40); ctx.lineTo(140, 70); ctx.lineTo(110, 100); ctx.lineTo(80, 70);
+                        ctx.fill();
+                        ctx.fillStyle = BLUE;
+                        ctx.beginPath();
+                        ctx.moveTo(150, 40); ctx.lineTo(180, 70); ctx.lineTo(150, 100); ctx.lineTo(120, 70);
+                        ctx.fill();
+                        ctx.fillStyle = BLUE;
+                        ctx.font = 'bold 40px sans-serif';
+                        ctx.fillText('WEHYB', 200, 82);
+                        // Starburst top-right
+                        drawStarburstDoodle(ctx, 990, 120, 70, BLUE);
+                        // Spike top-left accent
+                        drawSparkDoodle(ctx, 40, 200, 26, ORANGE);
+                    } else {
+                        ctx.fillStyle = INK;
+                        ctx.font = 'italic 30px sans-serif';
+                        ctx.fillText('@wehybindia', 60, 90);
+                        // Pill label top-right
+                        const pillLabel = isCTA ? '' : `Myth #${index}`;
+                        if (pillLabel) {
+                            ctx.font = 'italic bold 32px sans-serif';
+                            const pw = ctx.measureText(pillLabel).width + 50;
+                            ctx.fillStyle = '#FBDCC4';
+                            ctx.fillRect(1020 - pw, 50, pw, 60);
+                            ctx.fillStyle = INK;
+                            ctx.fillText(pillLabel, 1045 - pw, 90);
+                        } else {
+                            drawSparkDoodle(ctx, 990, 80, 24, ORANGE);
+                        }
+                    }
+
+                    if (isCover) {
+                        // Big bold headline with corner-handle selection box
+                        ctx.fillStyle = INK;
+                        ctx.font = '900 76px sans-serif';
+                        const maxW = 900;
+                        let y = 420;
+                        const endY = wrapCanvasText(ctx, slide.title, 60, y, maxW, 88);
+                        drawCornerHandles(ctx, 50, 340, 960, (endY - 340) + 40, YELLOW);
+
+                        // Subtitle / body as question
+                        ctx.fillStyle = '#3A3F47';
+                        ctx.font = '38px sans-serif';
+                        wrapCanvasText(ctx, slide.body, 60, endY + 110, 900, 48);
+
+                        // zigzag bottom-left
+                        drawZigzagDoodle(ctx, 60, 1000, 60, YELLOW);
+
+                        // Like / Save / Share pill row
+                        ctx.fillStyle = '#FFFFFF';
+                        ctx.strokeStyle = '#00000015';
+                        [['Like', 60], ['Save', 220], ['Share', 380]].forEach(([label, x]) => {
+                            ctx.beginPath();
+                            ctx.roundRect ? ctx.roundRect(x, 900, 140, 60, 30) : ctx.rect(x, 900, 140, 60);
+                            ctx.fillStyle = '#FFFFFF';
+                            ctx.fill();
+                            ctx.strokeStyle = '#E5E7EB';
+                            ctx.stroke();
+                            ctx.fillStyle = INK;
+                            ctx.font = '28px sans-serif';
+                            ctx.fillText(label, x + 30, 938);
+                        });
+                    } else if (isCTA) {
+                        ctx.fillStyle = INK;
+                        ctx.font = '900 58px sans-serif';
+                        let y = 300;
+                        wrapCanvasText(ctx, slide.title, 60, y, 940, 68);
+
+                        // Comment below box
+                        ctx.strokeStyle = '#00000055';
+                        ctx.lineWidth = 1.5;
+                        ctx.strokeRect(340, 620, 400, 90);
+                        ctx.fillStyle = INK;
+                        ctx.font = 'bold 32px sans-serif';
+                        ctx.fillText('Comment below', 380, 675);
+
+                        ctx.fillStyle = '#3A3F47';
+                        ctx.font = '30px sans-serif';
+                        wrapCanvasText(ctx, slide.body, 100, 800, 880, 42);
+
+                        drawZigzagDoodle(ctx, 900, 1000, 50, YELLOW);
+                        drawStarburstDoodle(ctx, 100, 1000, 40, ORANGE);
+                    } else {
+                        // Myth / Reality content slide
+                        ctx.fillStyle = INK;
+                        ctx.font = '900 60px sans-serif';
+                        const endY = wrapCanvasText(ctx, slide.title, 60, 260, 940, 70);
+                        drawCornerHandles(ctx, 400, 180, 500, (endY - 180) + 30, YELLOW);
+
+                        // Browser window "Reality" box
+                        const boxY = endY + 90;
+                        const boxH = 1000 - boxY - 40;
+                        ctx.fillStyle = YELLOW;
+                        ctx.fillRect(80, boxY, 920, 70);
+                        ['#FC6D26', '#00000000', '#00000000'].forEach((c, i) => {
+                            ctx.fillStyle = i === 0 ? ORANGE : '#FFFFFF88';
+                            ctx.beginPath();
+                            ctx.arc(130 + i * 45, boxY + 35, 14, 0, Math.PI * 2);
+                            ctx.fill();
+                        });
+                        ctx.fillStyle = '#FAF6EF';
+                        ctx.fillRect(80, boxY + 70, 920, boxH - 70);
+                        ctx.strokeStyle = '#00000022';
+                        ctx.strokeRect(80, boxY, 920, boxH);
+
+                        ctx.fillStyle = INK;
+                        ctx.font = 'bold 36px sans-serif';
+                        ctx.fillText('Reality:', 120, boxY + 140);
+                        ctx.font = '34px sans-serif';
+                        wrapCanvasText(ctx, slide.body, 120, boxY + 200, 840, 46);
+
+                        drawZigzagDoodle(ctx, 60, 1000, 50, YELLOW);
+                        drawStarburstDoodle(ctx, 1000, 1000, 40, ORANGE);
+                    }
+
+                    const link = document.createElement('a');
+                    link.download = `WeHYB_Slide_${slide.slideNum}.png`;
+                    link.href = canvas.toDataURL();
+                    link.click();
+                    triggerToast(`Saved brand slide ${slide.slideNum} successfully!`);
+                    return;
+                }
+
+                // ---- Legacy Corporate Gradient Card template ----
                 // Draw Background Gradient
                 const gradient = ctx.createLinearGradient(0, 0, 1080, 1080);
                 if (selectedStyle.id === 'wehyb-midnight') {
@@ -1298,33 +1602,154 @@ Secure your startup's proprietary assets. WeHYB designs ironclad, compliant offe
                                     <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
                                         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4 mb-6">
                                             <div>
-                                                <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                                                <h2 className="text-lg font-bold text-ink flex items-center gap-2">
                                                     <i className="fa-solid fa-layer-group text-orange-500"></i> Active Carousel Slide Canvas
                                                 </h2>
                                                 <p className="text-xs text-slate-400">Customized according to the official WeHYB brand guidelines logo colors.</p>
                                             </div>
 
-                                            {/* Guidelines Theme Selector */}
-                                            <div className="flex items-center gap-2">
-                                                <span className="text-xs font-semibold text-slate-400">Color Palette:</span>
-                                                <select
-                                                    value={selectedStyle.id}
-                                                    onChange={(e) => {
-                                                        const style = STYLE_PRESETS.find(s => s.id === e.target.value);
-                                                        if (style) setSelectedStyle(style);
-                                                    }}
-                                                    className="bg-slate-950 border border-slate-800 text-xs text-slate-200 font-semibold p-2.5 rounded-xl focus:outline-none focus:ring-1 focus:ring-[#FC6D26]"
-                                                >
-                                                    {STYLE_PRESETS.map((s) => (
-                                                        <option key={s.id} value={s.id}>{s.name}</option>
-                                                    ))}
-                                                </select>
+                                            {/* Layout + Guidelines Theme Selector */}
+                                            <div className="flex flex-wrap items-center gap-3">
+                                                <div className="flex items-center gap-2">
+                                                    <span className="text-xs font-semibold text-slate-400">Template:</span>
+                                                    <select
+                                                        value={layoutStyle}
+                                                        onChange={(e) => setLayoutStyle(e.target.value)}
+                                                        className="bg-slate-950 border border-slate-800 text-xs text-slate-200 font-semibold p-2.5 rounded-xl focus:outline-none focus:ring-1 focus:ring-[#FC6D26]"
+                                                    >
+                                                        {LAYOUT_STYLES.map((l) => (
+                                                            <option key={l.id} value={l.id}>{l.name}</option>
+                                                        ))}
+                                                    </select>
+                                                </div>
+                                                {layoutStyle === 'corporate-card' && (
+                                                    <div className="flex items-center gap-2">
+                                                        <span className="text-xs font-semibold text-slate-400">Color Palette:</span>
+                                                        <select
+                                                            value={selectedStyle.id}
+                                                            onChange={(e) => {
+                                                                const style = STYLE_PRESETS.find(s => s.id === e.target.value);
+                                                                if (style) setSelectedStyle(style);
+                                                            }}
+                                                            className="bg-slate-950 border border-slate-800 text-xs text-slate-200 font-semibold p-2.5 rounded-xl focus:outline-none focus:ring-1 focus:ring-[#FC6D26]"
+                                                        >
+                                                            {STYLE_PRESETS.map((s) => (
+                                                                <option key={s.id} value={s.id}>{s.name}</option>
+                                                            ))}
+                                                        </select>
+                                                    </div>
+                                                )}
                                             </div>
                                         </div>
 
                                         <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
                                             {/* Main Visual Slide Card */}
                                             <div className="md:col-span-7 flex flex-col items-center gap-4">
+                                                {layoutStyle === 'myth-grid' ? (
+                                                    (() => {
+                                                        const s = slides[activeSlideIndex] || { title: '', body: '', slideNum: activeSlideIndex + 1 };
+                                                        const isCover = activeSlideIndex === 0;
+                                                        const isCTA = activeSlideIndex === slides.length - 1;
+                                                        const CREAM = '#FAF6EF';
+                                                        return (
+                                                            <div
+                                                                style={{
+                                                                    background: CREAM,
+                                                                    backgroundImage: 'linear-gradient(#D9E4F5 1px, transparent 1px), linear-gradient(90deg, #D9E4F5 1px, transparent 1px)',
+                                                                    backgroundSize: '28px 28px',
+                                                                    fontFamily: 'Plus Jakarta Sans, sans-serif'
+                                                                }}
+                                                                className="w-full aspect-square rounded-2xl p-7 relative flex flex-col justify-between shadow-2xl overflow-hidden border border-slate-300 text-[#14181F]"
+                                                            >
+                                                                {/* Header */}
+                                                                <div className="flex justify-between items-start">
+                                                                    {isCover ? (
+                                                                        <div className="flex items-center gap-1.5">
+                                                                            <div className="flex items-center gap-0.5 scale-90 origin-left">
+                                                                                <span className="w-3 h-3 bg-[#F8C301] rotate-45 inline-block"></span>
+                                                                                <span className="w-3 h-3 bg-[#FC6D26] rotate-45 inline-block"></span>
+                                                                                <span className="w-3 h-3 bg-[#004B87] rotate-45 inline-block"></span>
+                                                                            </div>
+                                                                            <span className="font-extrabold text-lg tracking-tight text-[#004B87]">WEHYB</span>
+                                                                        </div>
+                                                                    ) : (
+                                                                        <span className="italic text-sm font-semibold text-[#14181F]">@wehybindia</span>
+                                                                    )}
+                                                                    {!isCover && !isCTA && (
+                                                                        <span className="text-xs italic font-bold px-3 py-1.5 rounded" style={{ backgroundColor: '#FBDCC4' }}>
+                                                                            Myth #{activeSlideIndex}
+                                                                        </span>
+                                                                    )}
+                                                                    {isCover && (
+                                                                        <span className="text-2xl text-[#004B87]">✳</span>
+                                                                    )}
+                                                                    {isCTA && (
+                                                                        <span className="text-xl text-[#FC6D26]">✦</span>
+                                                                    )}
+                                                                </div>
+
+                                                                {/* Body */}
+                                                                {isCover ? (
+                                                                    <div className="space-y-4">
+                                                                        <div className="relative border border-black/30 inline-block px-1">
+                                                                            <span className="absolute -top-1.5 -left-1.5 w-2.5 h-2.5 bg-[#F8C301] border border-black/40"></span>
+                                                                            <span className="absolute -top-1.5 -right-1.5 w-2.5 h-2.5 bg-[#F8C301] border border-black/40"></span>
+                                                                            <span className="absolute -bottom-1.5 -left-1.5 w-2.5 h-2.5 bg-[#F8C301] border border-black/40"></span>
+                                                                            <span className="absolute -bottom-1.5 -right-1.5 w-2.5 h-2.5 bg-[#F8C301] border border-black/40"></span>
+                                                                            <h3 className="text-3xl font-black leading-tight">{s.title}</h3>
+                                                                        </div>
+                                                                        <p className="text-sm font-medium text-[#3A3F47] leading-relaxed">{s.body}</p>
+                                                                    </div>
+                                                                ) : isCTA ? (
+                                                                    <div className="space-y-4">
+                                                                        <h3 className="text-2xl font-black leading-tight">{s.title}</h3>
+                                                                        <div className="border border-black/40 rounded px-4 py-2.5 inline-block text-sm font-bold">
+                                                                            Comment below 👇
+                                                                        </div>
+                                                                        <p className="text-sm text-[#3A3F47] leading-relaxed">{s.body}</p>
+                                                                    </div>
+                                                                ) : (
+                                                                    <div className="space-y-3 flex-1 flex flex-col justify-center">
+                                                                        <div className="relative border border-black/30 inline-block px-1 self-start">
+                                                                            <span className="absolute -top-1.5 -left-1.5 w-2.5 h-2.5 bg-[#F8C301] border border-black/40"></span>
+                                                                            <span className="absolute -top-1.5 -right-1.5 w-2.5 h-2.5 bg-[#F8C301] border border-black/40"></span>
+                                                                            <span className="absolute -bottom-1.5 -left-1.5 w-2.5 h-2.5 bg-[#F8C301] border border-black/40"></span>
+                                                                            <span className="absolute -bottom-1.5 -right-1.5 w-2.5 h-2.5 bg-[#F8C301] border border-black/40"></span>
+                                                                            <h3 className="text-2xl font-black leading-tight">{s.title}</h3>
+                                                                        </div>
+                                                                        {/* Browser window "Reality" mockup */}
+                                                                        <div className="rounded-lg overflow-hidden border border-black/20 shadow-md mt-3">
+                                                                            <div className="bg-[#F8C301] px-3 py-2 flex items-center gap-1.5">
+                                                                                <span className="w-2.5 h-2.5 rounded-full bg-[#FC6D26]"></span>
+                                                                                <span className="w-2.5 h-2.5 rounded-full bg-white/60"></span>
+                                                                                <span className="w-2.5 h-2.5 rounded-full bg-white/60"></span>
+                                                                            </div>
+                                                                            <div className="bg-[#FAF6EF] px-4 py-3">
+                                                                                <p className="text-xs font-bold mb-1">Reality:</p>
+                                                                                <p className="text-xs text-[#3A3F47] leading-relaxed">{s.body}</p>
+                                                                            </div>
+                                                                        </div>
+                                                                    </div>
+                                                                )}
+
+                                                                {/* Footer doodles / actions */}
+                                                                {isCover ? (
+                                                                    <div className="flex items-center gap-2 pt-2">
+                                                                        {['Like', 'Save', 'Share'].map((label) => (
+                                                                            <span key={label} className="text-[10px] font-semibold bg-white border border-slate-200 rounded-full px-3 py-1.5">{label}</span>
+                                                                        ))}
+                                                                        <span className="ml-auto text-yellow-500 text-lg">〜</span>
+                                                                    </div>
+                                                                ) : (
+                                                                    <div className="flex justify-between items-center pt-2">
+                                                                        <span className="text-yellow-500 text-lg">〜</span>
+                                                                        <span className="text-[#FC6D26] text-lg">✦</span>
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                        );
+                                                    })()
+                                                ) : (
                                                 <div 
                                                     style={{ 
                                                         background: selectedStyle.bg,
@@ -1380,6 +1805,7 @@ Secure your startup's proprietary assets. WeHYB designs ironclad, compliant offe
                                                         </div>
                                                     </div>
                                                 </div>
+                                                )}
 
                                                 {/* Exporter triggers */}
                                                 <button
@@ -1416,7 +1842,7 @@ Secure your startup's proprietary assets. WeHYB designs ironclad, compliant offe
                                                             type="text"
                                                             value={slides[activeSlideIndex]?.title || ""}
                                                             onChange={(e) => handleSlideChange("title", e.target.value)}
-                                                            className="bg-slate-900 border border-slate-800 rounded-lg p-2.5 text-xs text-white focus:outline-none focus:border-[#FC6D26]"
+                                                            className="bg-slate-900 border border-slate-800 rounded-lg p-2.5 text-xs text-ink focus:outline-none focus:border-[#FC6D26]"
                                                         />
                                                     </div>
 
@@ -1482,7 +1908,7 @@ Secure your startup's proprietary assets. WeHYB designs ironclad, compliant offe
                                         <div className="flex items-center justify-between border-b border-slate-800 pb-4 mb-4">
                                             <div className="flex items-center gap-2">
                                                 <i className="fa-solid fa-video text-orange-500"></i>
-                                                <h3 className="text-sm font-bold text-white uppercase tracking-wider">60-Sec Educational Reel Script</h3>
+                                                <h3 className="text-sm font-bold text-ink uppercase tracking-wider">60-Sec Educational Reel Script</h3>
                                             </div>
                                             <button onClick={() => copyToClipboard(reelScript)} className="text-slate-400 hover:text-white p-1.5 rounded-md hover:bg-slate-800 text-xs flex items-center gap-1">
                                                 <i className="fa-regular fa-copy"></i> Copy Script
@@ -1503,7 +1929,7 @@ Secure your startup's proprietary assets. WeHYB designs ironclad, compliant offe
                             {activeTab === "calendar" && (
                                 <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-6 shadow-xl">
                                     <div>
-                                        <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                                        <h2 className="text-lg font-bold text-ink flex items-center gap-2">
                                             <i className="fa-solid fa-calendar-days text-orange-500"></i> 2-Week LinkedIn Launch Plan (Mon/Wed/Fri Cadence)
                                         </h2>
                                         <p className="text-xs text-slate-400 mt-1">
@@ -1552,7 +1978,7 @@ Secure your startup's proprietary assets. WeHYB designs ironclad, compliant offe
                             {activeTab === "seo-blog" && (
                                 <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-6 shadow-xl">
                                     <div>
-                                        <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                                        <h2 className="text-lg font-bold text-ink flex items-center gap-2">
                                             <i className="fa-solid fa-file-contract text-[#004B87]"></i> 12 Search-Intent Topics & Outlines
                                         </h2>
                                         <p className="text-xs text-slate-400">
@@ -1650,7 +2076,7 @@ Secure your startup's proprietary assets. WeHYB designs ironclad, compliant offe
                             {activeTab === "intel" && (
                                 <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-6 shadow-xl">
                                     <div>
-                                        <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                                        <h2 className="text-lg font-bold text-ink flex items-center gap-2">
                                             <i className="fa-solid fa-chart-line text-[#FC6D26]"></i> Competitor Benchmarks & WeHYB White Space (July 2026)
                                         </h2>
                                         <p className="text-xs text-slate-400">
@@ -1727,7 +2153,7 @@ Secure your startup's proprietary assets. WeHYB designs ironclad, compliant offe
                             {activeTab === "consultant" && (
                                 <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-6 shadow-xl flex flex-col justify-between min-h-[550px]">
                                     <div>
-                                        <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                                        <h2 className="text-lg font-bold text-ink flex items-center gap-2">
                                             <i className="fa-solid fa-user-tie text-[#004B87]"></i> B2B Statutory Compliance Advisory Room
                                         </h2>
                                         <p className="text-xs text-slate-400">Consult with WeHYB's virtual agent regarding POSH guidelines, corporate tax registrations, or employee classification conflicts.</p>
@@ -1797,7 +2223,7 @@ Secure your startup's proprietary assets. WeHYB designs ironclad, compliant offe
                             {activeTab === "voiceover" && (
                                 <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-6 shadow-xl">
                                     <div>
-                                        <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                                        <h2 className="text-lg font-bold text-ink flex items-center gap-2">
                                             <i className="fa-solid fa-microphone text-orange-500"></i> Reel Voiceover Studio (Gemini L16 Audio output)
                                         </h2>
                                         <p className="text-xs text-slate-400">Convert your generated script into high-quality spoken audio clips natively.</p>
@@ -1877,7 +2303,7 @@ Secure your startup's proprietary assets. WeHYB designs ironclad, compliant offe
                             {activeTab === "visual-creative" && (
                                 <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-6 shadow-xl">
                                     <div>
-                                        <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                                        <h2 className="text-lg font-bold text-ink flex items-center gap-2">
                                             <i className="fa-solid fa-image text-orange-500"></i> Iterative Campaign Painter (Gemini 3.1 Flash Image)
                                         </h2>
                                         <p className="text-xs text-slate-400">Generate compliance graphics and design iteratively by specifying modifications to the active layout canvas.</p>
@@ -1973,7 +2399,7 @@ Secure your startup's proprietary assets. WeHYB designs ironclad, compliant offe
                             {activeTab === "brand-audit" && (
                                 <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-6 shadow-xl">
                                     <div>
-                                        <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                                        <h2 className="text-lg font-bold text-ink flex items-center gap-2">
                                             <i className="fa-solid fa-eye text-[#FC6D26]"></i> Visual Brand Audit (Screenshot Analyzer)
                                         </h2>
                                         <p className="text-xs text-slate-400">Analyze current assets (like Instagram feeds or ad creatives) against brand standards.</p>
